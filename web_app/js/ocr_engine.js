@@ -1,0 +1,136 @@
+import {
+  computeCoverCropRect,
+  extractWordsFromOcr,
+  pickCenterWord,
+  uniqueWords,
+} from './vocab_extractor.js';
+
+/**
+ * Browser OCR engine powered by Tesseract.js running in a Web Worker.
+ * Reuses offscreen canvases to avoid per-frame allocations and crops live
+ * video frames to the center reticle for sub-second recognition on iPhone.
+ */
+export class OcrEngine {
+  constructor() {
+    this._worker = null;
+    this._initPromise = null;
+    this._liveCanvas = document.createElement('canvas');
+    this._liveCtx = this._liveCanvas.getContext('2d', { willReadFrequently: true });
+    this._pageCanvas = document.createElement('canvas');
+    this._pageCtx = this._pageCanvas.getContext('2d', { willReadFrequently: true });
+  }
+
+  async ensureReady(onStatusChange) {
+    if (this._worker) return this._worker;
+    if (this._initPromise) return this._initPromise;
+
+    this._initPromise = (async () => {
+      onStatusChange?.('loading');
+      if (!globalThis.Tesseract || typeof globalThis.Tesseract.createWorker !== 'function') {
+        onStatusChange?.('unavailable');
+        throw new Error('Tesseract.js failed to load');
+      }
+
+      const worker = await globalThis.Tesseract.createWorker('eng', 1, {
+        logger: () => {},
+      });
+      this._worker = worker;
+      onStatusChange?.('ready');
+      return worker;
+    })();
+
+    try {
+      return await this._initPromise;
+    } catch (err) {
+      this._initPromise = null;
+      throw err;
+    }
+  }
+
+  /**
+   * Captures ONLY the reticle region of the <video>, applies lightweight
+   * contrast preprocessing, and runs OCR without touching full-frame pixels.
+   */
+  async recognizeLiveReticle(videoEl, viewW, viewH, normReticle) {
+    const worker = await this.ensureReady();
+    const videoW = videoEl.videoWidth;
+    const videoH = videoEl.videoHeight;
+    if (!videoW || !videoH) return { words: [], unique: [], target: null };
+
+    const crop = computeCoverCropRect(videoW, videoH, viewW, viewH, normReticle);
+    if (crop.sw < 8 || crop.sh < 8) {
+      return { words: [], unique: [], target: null };
+    }
+
+    const scale = Math.min(1, 480 / crop.sw);
+    const outW = Math.max(1, Math.round(crop.sw * scale));
+    const outH = Math.max(1, Math.round(crop.sh * scale));
+
+    if (this._liveCanvas.width !== outW || this._liveCanvas.height !== outH) {
+      this._liveCanvas.width = outW;
+      this._liveCanvas.height = outH;
+    }
+
+    this._liveCtx.drawImage(
+      videoEl,
+      crop.sx,
+      crop.sy,
+      crop.sw,
+      crop.sh,
+      0,
+      0,
+      outW,
+      outH
+    );
+
+    // Lightweight grayscale + contrast boost for printed textbook ink.
+    const imgData = this._liveCtx.getImageData(0, 0, outW, outH);
+    const data = imgData.data;
+    for (let i = 0; i < data.length; i += 4) {
+      const lum = data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
+      const stretched = Math.max(0, Math.min(255, (lum - 128) * 1.45 + 128));
+      data[i] = stretched;
+      data[i + 1] = stretched;
+      data[i + 2] = stretched;
+    }
+    this._liveCtx.putImageData(imgData, 0, 0);
+
+    const result = await worker.recognize(this._liveCanvas);
+    const words = extractWordsFromOcr(result?.data?.words || [], 48);
+    const unique = uniqueWords(words);
+    const target = pickCenterWord(words, outW, outH);
+    return { words, unique, target };
+  }
+
+  /**
+   * Runs full-page OCR on a captured video frame or uploaded photo source.
+   */
+  async recognizeFullImage(source, sourceW, sourceH) {
+    const worker = await this.ensureReady();
+    if (!sourceW || !sourceH) {
+      return { width: 0, height: 0, words: [], unique: [], dataUrl: '' };
+    }
+
+    const scale = Math.min(1, 1400 / Math.max(sourceW, sourceH));
+    const outW = Math.max(1, Math.round(sourceW * scale));
+    const outH = Math.max(1, Math.round(sourceH * scale));
+
+    this._pageCanvas.width = outW;
+    this._pageCanvas.height = outH;
+    this._pageCtx.drawImage(source, 0, 0, outW, outH);
+
+    const dataUrl = this._pageCanvas.toDataURL('image/jpeg', 0.90);
+    const result = await worker.recognize(this._pageCanvas);
+    const words = extractWordsFromOcr(result?.data?.words || [], 42);
+    const unique = uniqueWords(words);
+    return { width: outW, height: outH, words, unique, dataUrl };
+  }
+
+  async terminate() {
+    if (this._worker) {
+      await this._worker.terminate();
+      this._worker = null;
+      this._initPromise = null;
+    }
+  }
+}

@@ -1,0 +1,158 @@
+const EDGE_TRIM_REGEX = /^[^a-zA-Z]+|[^a-zA-Z]+$/g;
+const VALID_WORD_REGEX = /^[a-zA-Z][a-zA-Z'-]{1,28}[a-zA-Z]$|^[a-zA-Z]{2}$/;
+
+/**
+ * Strips leading/trailing punctuation and validates that [raw] is a genuine
+ * English vocabulary word (2-30 chars, alphabetic core, no repeated symbols).
+ * Returns lowercase normalized string or null.
+ */
+export function normalizeWord(raw) {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim().replace(EDGE_TRIM_REGEX, '');
+  if (trimmed.length < 2 || trimmed.length > 30) return null;
+  if (!VALID_WORD_REGEX.test(trimmed)) return null;
+  if (trimmed.includes('--') || trimmed.includes("''")) return null;
+  return trimmed.toLowerCase();
+}
+
+export function displayWord(raw) {
+  if (typeof raw !== 'string') return '';
+  return raw.trim().replace(EDGE_TRIM_REGEX, '');
+}
+
+/**
+ * Extracts validated words + bounding boxes from Tesseract.js `data.words`
+ * (or compatible `{ text, bbox: { x0, y0, x1, y1 }, confidence }` records).
+ */
+export function extractWordsFromOcr(ocrWords, minConfidence = 45) {
+  if (!Array.isArray(ocrWords)) return [];
+  const results = [];
+  for (const item of ocrWords) {
+    if (!item || typeof item.text !== 'string') continue;
+    const confidence = typeof item.confidence === 'number' ? item.confidence : 100;
+    if (confidence < minConfidence) continue;
+    const normalized = normalizeWord(item.text);
+    if (!normalized) continue;
+    const bbox = item.bbox || { x0: 0, y0: 0, x1: 0, y1: 0 };
+    results.push({
+      text: displayWord(item.text),
+      normalized,
+      bbox: {
+        x0: bbox.x0 ?? 0,
+        y0: bbox.y0 ?? 0,
+        x1: bbox.x1 ?? 0,
+        y1: bbox.y1 ?? 0,
+      },
+    });
+  }
+  return results;
+}
+
+/**
+ * Deduplicates extracted words in reading order.
+ */
+export function uniqueWords(words) {
+  const seen = new Set();
+  const out = [];
+  for (const w of words) {
+    if (!seen.has(w.normalized)) {
+      seen.add(w.normalized);
+      out.push(w);
+    }
+  }
+  return out;
+}
+
+/**
+ * Picks the word closest to the center of an image crop (used after cropping
+ * the live video stream to the on-screen reticle).
+ */
+export function pickCenterWord(words, cropWidth, cropHeight) {
+  if (!Array.isArray(words) || words.length === 0) return null;
+  const cx = cropWidth / 2;
+  const cy = cropHeight / 2;
+  let best = null;
+  let bestScore = Infinity;
+
+  for (const word of words) {
+    const { x0, y0, x1, y1 } = word.bbox;
+    const wx = (x0 + x1) / 2;
+    const wy = (y0 + y1) / 2;
+    const dist = Math.hypot(wx - cx, wy - cy);
+    const containsCenter = cx >= x0 && cx <= x1 && cy >= y0 && cy <= y1;
+    const score = containsCenter ? dist * 0.25 : dist;
+    if (score < bestScore) {
+      bestScore = score;
+      best = word;
+    }
+  }
+  return best;
+}
+
+/**
+ * Computes the exact source pixel rectangle in a <video> rendered with
+ * `object-fit: cover` corresponding to [normReticle] (`{ left, top, width, height }` in 0..1).
+ */
+export function computeCoverCropRect(
+  videoW,
+  videoH,
+  viewW,
+  viewH,
+  normReticle = { left: 0.14, top: 0.30, width: 0.72, height: 0.16 }
+) {
+  if (videoW <= 0 || videoH <= 0 || viewW <= 0 || viewH <= 0) {
+    return { sx: 0, sy: 0, sw: 0, sh: 0 };
+  }
+  const scale = Math.max(viewW / videoW, viewH / videoH);
+  const renderedW = videoW * scale;
+  const renderedH = videoH * scale;
+  const offsetX = (viewW - renderedW) / 2;
+  const offsetY = (viewH - renderedH) / 2;
+
+  const rx = normReticle.left * viewW;
+  const ry = normReticle.top * viewH;
+  const rw = normReticle.width * viewW;
+  const rh = normReticle.height * viewH;
+
+  const rawSx = (rx - offsetX) / scale;
+  const rawSy = (ry - offsetY) / scale;
+  const rawSw = rw / scale;
+  const rawSh = rh / scale;
+
+  const sx = Math.max(0, Math.min(videoW - 1, Math.round(rawSx)));
+  const sy = Math.max(0, Math.min(videoH - 1, Math.round(rawSy)));
+  const sw = Math.max(1, Math.min(videoW - sx, Math.round(rawSw)));
+  const sh = Math.max(1, Math.min(videoH - sy, Math.round(rawSh)));
+  return { sx, sy, sw, sh };
+}
+
+/**
+ * Maps an OCR bounding box from [imageW x imageH] into display element
+ * [elemW x elemH] for `contain` (captured photo) or `cover` (live video).
+ */
+export function mapImageRectToElementRect(
+  bbox,
+  imageW,
+  imageH,
+  elemW,
+  elemH,
+  cover = false
+) {
+  if (imageW <= 0 || imageH <= 0 || elemW <= 0 || elemH <= 0) {
+    return { left: 0, top: 0, width: 0, height: 0 };
+  }
+  const scaleX = elemW / imageW;
+  const scaleY = elemH / imageH;
+  const scale = cover ? Math.max(scaleX, scaleY) : Math.min(scaleX, scaleY);
+
+  const renderedW = imageW * scale;
+  const renderedH = imageH * scale;
+  const offsetX = (elemW - renderedW) / 2;
+  const offsetY = (elemH - renderedH) / 2;
+
+  const left = bbox.x0 * scale + offsetX;
+  const top = bbox.y0 * scale + offsetY;
+  const width = (bbox.x1 - bbox.x0) * scale;
+  const height = (bbox.y1 - bbox.y0) * scale;
+  return { left, top, width, height };
+}

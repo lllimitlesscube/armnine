@@ -1,0 +1,1514 @@
+{
+  "academic": {
+    "th": "ทางวิชาการ",
+    "pos": "adjective",
+    "ipa": "/ˌæk.əˈdem.ɪk/",
+    "example": "She reads academic journals every evening."
+  },
+  "achieve": {
+    "th": "บรรลุ, ทำสำเร็จ",
+    "pos": "verb",
+    "ipa": "/əˈtʃiːv/",
+    "example": "With daily practice, you can achieve fluency."
+  },
+  "acquire": {
+    "th": "ได้รับ, เรียนรู้เพิ่มเติม",
+    "pos": "verb",
+    "ipa": "/əˈkwaɪər/",
+    "example": "Children acquire new vocabulary quickly."
+  },
+  "adapt": {
+    "th": "ปรับตัว, ดัดแปลง",
+    "pos": "verb",
+    "ipa": "/əˈdæpt/",
+    "example": "Students must adapt to new study methods."
+  },
+  "advantage": {
+    "th": "ข้อได้เปรียบ, ประโยชน์",
+    "pos": "noun",
+    "ipa": "/ədˈvɑːn.tɪdʒ/",
+    "example": "Knowing two languages is a huge advantage."
+  },
+  "algorithm": {
+    "th": "อัลกอริทึม, ขั้นตอนวิธี",
+    "pos": "noun",
+    "ipa": "/ˈæl.ɡə.rɪ.ðəm/",
+    "example": "The search algorithm finds results in milliseconds."
+  },
+  "analyze": {
+    "th": "วิเคราะห์",
+    "pos": "verb",
+    "ipa": "/ˈæn.ə.laɪz/",
+    "example": "Let us analyze the data from the experiment."
+  },
+  "analysis": {
+    "th": "การวิเคราะห์",
+    "pos": "noun",
+    "ipa": "/əˈnæl.ə.sɪs/",
+    "example": "Her analysis of the poem was insightful."
+  },
+  "application": {
+    "th": "แอปพลิเคชัน, การประยุกต์ใช้",
+    "pos": "noun",
+    "ipa": "/ˌæp.lɪˈkeɪ.ʃən/",
+    "example": "This mobile application helps students review words."
+  },
+  "approach": {
+    "th": "แนวทาง, เข้าใกล้",
+    "pos": "noun / verb",
+    "ipa": "/əˈprəʊtʃ/",
+    "example": "We need a practical approach to learning."
+  },
+  "appropriate": {
+    "th": "เหมาะสม",
+    "pos": "adjective",
+    "ipa": "/əˈprəʊ.pri.ət/",
+    "example": "Choose the appropriate word for the context."
+  },
+  "architecture": {
+    "th": "สถาปัตยกรรม, โครงสร้างระบบ",
+    "pos": "noun",
+    "ipa": "/ˈɑː.kɪ.tek.tʃər/",
+    "example": "The software architecture is modular and clean."
+  },
+  "argument": {
+    "th": "ข้อโต้แย้ง, เหตุผลสนับสนุน",
+    "pos": "noun",
+    "ipa": "/ˈɑːɡ.jə.mənt/",
+    "example": "The essay presents a clear argument."
+  },
+  "artificial": {
+    "th": "เทียม, ที่มนุษย์สร้างขึ้น",
+    "pos": "adjective",
+    "ipa": "/ˌɑː.tɪˈfɪʃ.əl/",
+    "example": "Artificial intelligence assists in text recognition."
+  },
+  "assess": {
+    "th": "ประเมินผล",
+    "pos": "verb",
+    "ipa": "/əˈses/",
+    "example": "Quizzes help assess your understanding."
+  },
+  "assignment": {
+    "th": "งานที่ได้รับมอบหมาย, การบ้าน",
+    "pos": "noun",
+    "ipa": "/əˈsaɪn.mənt/",
+    "example": "Please submit the assignment before Friday."
+  },
+  "assume": {
+    "th": "สันนิษฐาน, สมมติ",
+    "pos": "verb",
+    "ipa": "/əˈsjuːm/",
+    "example": "Do not assume the answer without checking."
+  },
+  "attention": {
+    "th": "ความสนใจ, ความตั้งใจ",
+    "pos": "noun",
+    "ipa": "/əˈten.ʃən/",
+    "example": "Pay close attention to the pronunciation."
+  },
+  "authentic": {
+    "th": "แท้จริง, น่าเชื่อถือ",
+    "pos": "adjective",
+    "ipa": "/ɔːˈθen.tɪk/",
+    "example": "Reading authentic articles improves comprehension."
+  },
+  "available": {
+    "th": "ที่มีอยู่, พร้อมใช้งาน",
+    "pos": "adjective",
+    "ipa": "/əˈveɪ.lə.bəl/",
+    "example": "Offline translation is available anytime."
+  },
+  "background": {
+    "th": "ภูมิหลัง, พื้นหลัง",
+    "pos": "noun",
+    "ipa": "/ˈbæk.ɡraʊnd/",
+    "example": "Good lighting creates contrast against the background."
+  },
+  "balance": {
+    "th": "ความสมดุล",
+    "pos": "noun / verb",
+    "ipa": "/ˈbæl.əns/",
+    "example": "Balance your study time with proper rest."
+  },
+  "benefit": {
+    "th": "ผลประโยชน์, ข้อดี",
+    "pos": "noun / verb",
+    "ipa": "/ˈben.ɪ.fɪt/",
+    "example": "Spaced repetition brings long-term benefits."
+  },
+  "biology": {
+    "th": "ชีววิทยา",
+    "pos": "noun",
+    "ipa": "/baɪˈɒl.ə.dʒi/",
+    "example": "Biology covers cells, genetics, and ecosystems."
+  },
+  "book": {
+    "th": "หนังสือ",
+    "pos": "noun",
+    "ipa": "/bʊk/",
+    "example": "Point the camera at any page in your book."
+  },
+  "brain": {
+    "th": "สมอง",
+    "pos": "noun",
+    "ipa": "/breɪn/",
+    "example": "Visual cues help the brain remember words."
+  },
+  "brief": {
+    "th": "สั้น, กระชับ",
+    "pos": "adjective",
+    "ipa": "/briːf/",
+    "example": "Write a brief summary after each chapter."
+  },
+  "calculate": {
+    "th": "คำนวณ",
+    "pos": "verb",
+    "ipa": "/ˈkæl.kjə.leɪt/",
+    "example": "Calculate the average score from five tests."
+  },
+  "camera": {
+    "th": "กล้องถ่ายภาพ",
+    "pos": "noun",
+    "ipa": "/ˈkæm.ər.ə/",
+    "example": "Hold the camera steady over the paragraph."
+  },
+  "capacity": {
+    "th": "ความจุ, ความสามารถ",
+    "pos": "noun",
+    "ipa": "/kəˈpæs.ə.ti/",
+    "example": "Human memory capacity grows with organization."
+  },
+  "capture": {
+    "th": "จับภาพ, บันทึก",
+    "pos": "verb",
+    "ipa": "/ˈkæp.tʃər/",
+    "example": "Tap the button to capture the full page."
+  },
+  "category": {
+    "th": "หมวดหมู่, ประเภท",
+    "pos": "noun",
+    "ipa": "/ˈkæt.ə.ɡri/",
+    "example": "Group new words by category for faster recall."
+  },
+  "cause": {
+    "th": "สาเหตุ, ก่อให้เกิด",
+    "pos": "noun / verb",
+    "ipa": "/kɔːz/",
+    "example": "Poor contrast can cause blurry text."
+  },
+  "challenge": {
+    "th": "ความท้าทาย, ท้าทาย",
+    "pos": "noun / verb",
+    "ipa": "/ˈtʃæl.ɪndʒ/",
+    "example": "Academic reading can be a rewarding challenge."
+  },
+  "chapter": {
+    "th": "บท (ในหนังสือ)",
+    "pos": "noun",
+    "ipa": "/ˈtʃæp.tər/",
+    "example": "Chapter three introduces core concepts."
+  },
+  "characteristic": {
+    "th": "ลักษณะเฉพาะ",
+    "pos": "noun / adjective",
+    "ipa": "/ˌkær.ək.təˈrɪs.tɪk/",
+    "example": "Each species has distinct characteristics."
+  },
+  "chemistry": {
+    "th": "วิชาเคมี",
+    "pos": "noun",
+    "ipa": "/ˈkem.ɪ.stri/",
+    "example": "Chemistry studies matter and its reactions."
+  },
+  "clarify": {
+    "th": "ทำให้ชัดเจน, อธิบายให้เข้าใจ",
+    "pos": "verb",
+    "ipa": "/ˈklær.ɪ.faɪ/",
+    "example": "Examples help clarify difficult terms."
+  },
+  "classify": {
+    "th": "จัดประเภท, จำแนก",
+    "pos": "verb",
+    "ipa": "/ˈklæs.ɪ.faɪ/",
+    "example": "Scientists classify organisms into groups."
+  },
+  "collaborate": {
+    "th": "ร่วมมือกัน",
+    "pos": "verb",
+    "ipa": "/kəˈlæb.ə.reɪt/",
+    "example": "Students collaborate on group research projects."
+  },
+  "communicate": {
+    "th": "สื่อสาร",
+    "pos": "verb",
+    "ipa": "/kəˈmjuː.nɪ.keɪt/",
+    "example": "A wider vocabulary helps you communicate clearly."
+  },
+  "compare": {
+    "th": "เปรียบเทียบ",
+    "pos": "verb",
+    "ipa": "/kəmˈpeər/",
+    "example": "Compare the two definitions side by side."
+  },
+  "complex": {
+    "th": "ซับซ้อน",
+    "pos": "adjective",
+    "ipa": "/ˈkɒm.pleks/",
+    "example": "Break complex sentences into smaller parts."
+  },
+  "component": {
+    "th": "ส่วนประกอบ, องค์ประกอบ",
+    "pos": "noun",
+    "ipa": "/kəmˈpəʊ.nənt/",
+    "example": "The lens is a key component of any camera."
+  },
+  "comprehension": {
+    "th": "ความเข้าใจ (ในการอ่าน/ฟัง)",
+    "pos": "noun",
+    "ipa": "/ˌkɒm.prɪˈhen.ʃən/",
+    "example": "Reading comprehension improves with daily practice."
+  },
+  "computer": {
+    "th": "คอมพิวเตอร์",
+    "pos": "noun",
+    "ipa": "/kəmˈpjuː.tər/",
+    "example": "Computer vision enables machines to read text."
+  },
+  "concentrate": {
+    "th": "มีสมาธิ, จดจ่อ",
+    "pos": "verb",
+    "ipa": "/ˈkɒn.sən.treɪt/",
+    "example": "Find a quiet desk to concentrate on reading."
+  },
+  "concept": {
+    "th": "แนวคิด, มโนทัศน์",
+    "pos": "noun",
+    "ipa": "/ˈkɒn.sept/",
+    "example": "Understand the main concept before memorizing details."
+  },
+  "conclude": {
+    "th": "สรุป",
+    "pos": "verb",
+    "ipa": "/kənˈkluːd/",
+    "example": "The authors conclude that early review works best."
+  },
+  "conclusion": {
+    "th": "บทสรุป, ข้อสรุป",
+    "pos": "noun",
+    "ipa": "/kənˈkluː.ʒən/",
+    "example": "Read the conclusion to check your main takeaway."
+  },
+  "condition": {
+    "th": "เงื่อนไข, สภาพ",
+    "pos": "noun",
+    "ipa": "/kənˈdɪʃ.ən/",
+    "example": "Lighting conditions affect scan accuracy."
+  },
+  "confident": {
+    "th": "มั่นใจ",
+    "pos": "adjective",
+    "ipa": "/ˈkɒn.fɪ.dənt/",
+    "example": "She feels confident speaking English in class."
+  },
+  "connect": {
+    "th": "เชื่อมต่อ",
+    "pos": "verb",
+    "ipa": "/kəˈnekt/",
+    "example": "Connect new words to real-life experiences."
+  },
+  "consequence": {
+    "th": "ผลที่ตามมา",
+    "pos": "noun",
+    "ipa": "/ˈkɒn.sɪ.kwəns/",
+    "example": "Every decision carries a consequence."
+  },
+  "consider": {
+    "th": "พิจารณา",
+    "pos": "verb",
+    "ipa": "/kənˈsɪd.ər/",
+    "example": "Consider the context before picking a meaning."
+  },
+  "consistent": {
+    "th": "สม่ำเสมอ, สอดคล้องกัน",
+    "pos": "adjective",
+    "ipa": "/kənˈsɪs.tənt/",
+    "example": "Consistent daily study beats cramming."
+  },
+  "construct": {
+    "th": "สร้าง, ประกอบขึ้น",
+    "pos": "verb",
+    "ipa": "/kənˈstrʌkt/",
+    "example": "Construct your own sentence using the word."
+  },
+  "context": {
+    "th": "บริบท, เนื้อความแวดล้อม",
+    "pos": "noun",
+    "ipa": "/ˈkɒn.tekst/",
+    "example": "Guessing from context is a useful skill."
+  },
+  "contrast": {
+    "th": "ความแตกต่าง, ความคมชัด",
+    "pos": "noun / verb",
+    "ipa": "/ˈkɒn.trɑːst/",
+    "example": "High contrast text is easy for OCR to scan."
+  },
+  "contribute": {
+    "th": "มีส่วนร่วม, สนับสนุน",
+    "pos": "verb",
+    "ipa": "/kənˈtrɪb.juːt/",
+    "example": "Every member contributed to the presentation."
+  },
+  "control": {
+    "th": "ควบคุม",
+    "pos": "verb / noun",
+    "ipa": "/kənˈtrəʊl/",
+    "example": "You can control zoom with a pinch gesture."
+  },
+  "create": {
+    "th": "สร้างสรรค์, สร้าง",
+    "pos": "verb",
+    "ipa": "/kriˈeɪt/",
+    "example": "Create a personal list of difficult words."
+  },
+  "creative": {
+    "th": "มีความคิดสร้างสรรค์",
+    "pos": "adjective",
+    "ipa": "/kriˈeɪ.tɪv/",
+    "example": "Use creative memory tricks for hard vocabulary."
+  },
+  "critical": {
+    "th": "เชิงวิพากษ์, สำคัญยิ่ง",
+    "pos": "adjective",
+    "ipa": "/ˈkrɪt.ɪ.kəl/",
+    "example": "Critical thinking is essential at university."
+  },
+  "culture": {
+    "th": "วัฒนธรรม",
+    "pos": "noun",
+    "ipa": "/ˈkʌl.tʃər/",
+    "example": "Language reflects history and culture."
+  },
+  "curious": {
+    "th": "อยากรู้อยากเห็น",
+    "pos": "adjective",
+    "ipa": "/ˈkjʊə.ri.əs/",
+    "example": "Stay curious whenever you see an unfamiliar word."
+  },
+  "data": {
+    "th": "ข้อมูล",
+    "pos": "noun",
+    "ipa": "/ˈdeɪ.tə/",
+    "example": "The experiment collected sensor data."
+  },
+  "database": {
+    "th": "ฐานข้อมูล",
+    "pos": "noun",
+    "ipa": "/ˈdeɪ.tə.beɪs/",
+    "example": "Saved words are stored in a local database."
+  },
+  "decision": {
+    "th": "การตัดสินใจ",
+    "pos": "noun",
+    "ipa": "/dɪˈsɪʒ.ən/",
+    "example": "Make an informed decision after reading."
+  },
+  "define": {
+    "th": "นิยาม, ให้ความหมาย",
+    "pos": "verb",
+    "ipa": "/dɪˈfaɪn/",
+    "example": "Can you define this term in simple English?"
+  },
+  "definition": {
+    "th": "คำจำกัดความ, ความหมาย",
+    "pos": "noun",
+    "ipa": "/ˌdef.ɪˈnɪʃ.ən/",
+    "example": "Tap any word to view its Thai definition."
+  },
+  "demonstrate": {
+    "th": "สาธิต, แสดงให้เห็น",
+    "pos": "verb",
+    "ipa": "/ˈdem.ən.streɪt/",
+    "example": "The prototype will demonstrate live camera OCR."
+  },
+  "describe": {
+    "th": "บรรยาย, อธิบาย",
+    "pos": "verb",
+    "ipa": "/dɪˈskraɪb/",
+    "example": "Describe the diagram in three sentences."
+  },
+  "design": {
+    "th": "ออกแบบ, การออกแบบ",
+    "pos": "verb / noun",
+    "ipa": "/dɪˈzaɪn/",
+    "example": "Good design keeps the scanner fast and clear."
+  },
+  "detect": {
+    "th": "ตรวจจับ, ค้นพบ",
+    "pos": "verb",
+    "ipa": "/dɪˈtekt/",
+    "example": "The camera can detect words in real time."
+  },
+  "determine": {
+    "th": "กำหนด, ตัดสิน, ค้นหา",
+    "pos": "verb",
+    "ipa": "/dɪˈtɜː.mɪn/",
+    "example": "Tests help determine your reading level."
+  },
+  "develop": {
+    "th": "พัฒนา",
+    "pos": "verb",
+    "ipa": "/dɪˈvel.əp/",
+    "example": "Develop a habit of saving five words a day."
+  },
+  "device": {
+    "th": "อุปกรณ์",
+    "pos": "noun",
+    "ipa": "/dɪˈvaɪs/",
+    "example": "Translation runs directly on your device."
+  },
+  "diagram": {
+    "th": "แผนภาพ, ไดอะแกรม",
+    "pos": "noun",
+    "ipa": "/ˈdaɪ.ə.ɡræm/",
+    "example": "Labels on the diagram can also be scanned."
+  },
+  "dictionary": {
+    "th": "พจนานุกรม",
+    "pos": "noun",
+    "ipa": "/ˈdɪk.ʃən.ər.i/",
+    "example": "A camera dictionary saves typing time."
+  },
+  "difference": {
+    "th": "ความแตกต่าง",
+    "pos": "noun",
+    "ipa": "/ˈdɪf.ər.əns/",
+    "example": "Notice the difference between affect and effect."
+  },
+  "difficult": {
+    "th": "ยาก, ลำบาก",
+    "pos": "adjective",
+    "ipa": "/ˈdɪf.ɪ.kəlt/",
+    "example": "Bookmark difficult words for quick review."
+  },
+  "digital": {
+    "th": "ดิจิทัล",
+    "pos": "adjective",
+    "ipa": "/ˈdɪdʒ.ɪ.təl/",
+    "example": "Scan printed books or digital screens."
+  },
+  "discover": {
+    "th": "ค้นพบ",
+    "pos": "verb",
+    "ipa": "/dɪˈskʌv.ər/",
+    "example": "Discover new meanings while reading novels."
+  },
+  "discuss": {
+    "th": "อภิปราย, พูดคุยแลกเปลี่ยน",
+    "pos": "verb",
+    "ipa": "/dɪˈskʌs/",
+    "example": "Let us discuss the main theme in class."
+  },
+  "distinct": {
+    "th": "ชัดเจน, แตกต่างอย่างเห็นได้ชัด",
+    "pos": "adjective",
+    "ipa": "/dɪˈstɪŋkt/",
+    "example": "Each block of text has a distinct border."
+  },
+  "document": {
+    "th": "เอกสาร",
+    "pos": "noun",
+    "ipa": "/ˈdɒk.jə.mənt/",
+    "example": "Capture the document to inspect every word."
+  },
+  "economics": {
+    "th": "เศรษฐศาสตร์",
+    "pos": "noun",
+    "ipa": "/ˌek.əˈnɒm.ɪks/",
+    "example": "Economics examines supply, demand, and markets."
+  },
+  "education": {
+    "th": "การศึกษา",
+    "pos": "noun",
+    "ipa": "/ˌedʒ.ʊˈkeɪ.ʃən/",
+    "example": "Smart tools make education more accessible."
+  },
+  "effect": {
+    "th": "ผลกระทบ, ผลลัพธ์",
+    "pos": "noun",
+    "ipa": "/ɪˈfekt/",
+    "example": "Study the cause and effect in this paragraph."
+  },
+  "effective": {
+    "th": "มีประสิทธิภาพ, ได้ผลดี",
+    "pos": "adjective",
+    "ipa": "/ɪˈfek.tɪv/",
+    "example": "Active recall is an effective study strategy."
+  },
+  "efficient": {
+    "th": "มีประสิทธิภาพ (ประหยัดเวลา/พลังงาน)",
+    "pos": "adjective",
+    "ipa": "/ɪˈfɪʃ.ənt/",
+    "example": "Scanning is faster and more efficient than typing."
+  },
+  "element": {
+    "th": "องค์ประกอบ, ธาตุ",
+    "pos": "noun",
+    "ipa": "/ˈel.ɪ.mənt/",
+    "example": "Curiosity is a key element of learning."
+  },
+  "emphasize": {
+    "th": "เน้นย้ำ",
+    "pos": "verb",
+    "ipa": "/ˈem.fə.saɪz/",
+    "example": "Teachers emphasize key terms before exams."
+  },
+  "enable": {
+    "th": "ทำให้สามารถทำได้, เปิดใช้งาน",
+    "pos": "verb",
+    "ipa": "/ɪˈneɪ.bəl/",
+    "example": "Enable camera permission to start scanning."
+  },
+  "energy": {
+    "th": "พลังงาน",
+    "pos": "noun",
+    "ipa": "/ˈen.ə.dʒi/",
+    "example": "Solar energy powers the weather station."
+  },
+  "engineering": {
+    "th": "วิศวกรรมศาสตร์",
+    "pos": "noun",
+    "ipa": "/ˌen.dʒɪˈnɪə.rɪŋ/",
+    "example": "Software engineering combines logic and design."
+  },
+  "enhance": {
+    "th": "ยกระดับ, เพิ่มพูน",
+    "pos": "verb",
+    "ipa": "/ɪnˈhɑːns/",
+    "example": "Audio pronunciation will enhance your listening."
+  },
+  "environment": {
+    "th": "สิ่งแวดล้อม, สภาพแวดล้อม",
+    "pos": "noun",
+    "ipa": "/ɪnˈvaɪ.rən.mənt/",
+    "example": "Protect the natural environment for the future."
+  },
+  "essential": {
+    "th": "จำเป็นอย่างยิ่ง, สำคัญมาก",
+    "pos": "adjective",
+    "ipa": "/ɪˈsen.ʃəl/",
+    "example": "Vocabulary is essential for reading fluency."
+  },
+  "establish": {
+    "th": "ก่อตั้ง, สร้างรากฐาน",
+    "pos": "verb",
+    "ipa": "/ɪˈstæb.lɪʃ/",
+    "example": "Establish a 15-minute daily reading routine."
+  },
+  "evaluate": {
+    "th": "ประเมินค่า, ตรวจสอบ",
+    "pos": "verb",
+    "ipa": "/ɪˈvæl.ju.eɪt/",
+    "example": "Evaluate the evidence before drawing conclusions."
+  },
+  "evidence": {
+    "th": "หลักฐาน",
+    "pos": "noun",
+    "ipa": "/ˈev.ɪ.dəns/",
+    "example": "Cite evidence directly from the textbook."
+  },
+  "example": {
+    "th": "ตัวอย่าง",
+    "pos": "noun",
+    "ipa": "/ɪɡˈzɑːm.pəl/",
+    "example": "An example sentence clarifies word usage."
+  },
+  "experiment": {
+    "th": "การทดลอง",
+    "pos": "noun / verb",
+    "ipa": "/ɪkˈsper.ɪ.mənt/",
+    "example": "The lab experiment confirmed our hypothesis."
+  },
+  "explain": {
+    "th": "อธิบาย",
+    "pos": "verb",
+    "ipa": "/ɪkˈspleɪn/",
+    "example": "Explain the rule in your own words."
+  },
+  "explore": {
+    "th": "สำรวจ, ค้นคว้า",
+    "pos": "verb",
+    "ipa": "/ɪkˈsplɔːr/",
+    "example": "Explore unfamiliar words as you read."
+  },
+  "expression": {
+    "th": "สำนวน, การแสดงออก",
+    "pos": "noun",
+    "ipa": "/ɪkˈspreʃ.ən/",
+    "example": "Learn useful English expressions for daily life."
+  },
+  "factor": {
+    "th": "ปัจจัย",
+    "pos": "noun",
+    "ipa": "/ˈfæk.tər/",
+    "example": "Light and focus are major factors in OCR."
+  },
+  "feature": {
+    "th": "คุณสมบัติ, จุดเด่น",
+    "pos": "noun",
+    "ipa": "/ˈfiː.tʃər/",
+    "example": "The live reticle is a flagship feature."
+  },
+  "feedback": {
+    "th": "ข้อเสนอแนะ, ผลป้อนกลับ",
+    "pos": "noun",
+    "ipa": "/ˈfiːd.bæk/",
+    "example": "Instant feedback helps correct pronunciation."
+  },
+  "fluent": {
+    "th": "คล่องแคล่ว (ด้านภาษา)",
+    "pos": "adjective",
+    "ipa": "/ˈfluː.ənt/",
+    "example": "She became fluent after reading every day."
+  },
+  "focus": {
+    "th": "โฟกัส, จุดสนใจ, เพ่งสมาธิ",
+    "pos": "verb / noun",
+    "ipa": "/ˈfəʊ.kəs/",
+    "example": "Tap the screen to focus the camera lens."
+  },
+  "formula": {
+    "th": "สูตร (คณิตศาสตร์/เคมี)",
+    "pos": "noun",
+    "ipa": "/ˈfɔː.mjə.lə/",
+    "example": "Memorize the chemical formula for water."
+  },
+  "framework": {
+    "th": "กรอบการทำงาน, โครงสร้างพื้นฐาน",
+    "pos": "noun",
+    "ipa": "/ˈfreɪm.wɜːk/",
+    "example": "Flutter is a cross-platform UI framework."
+  },
+  "function": {
+    "th": "หน้าที่, ฟังก์ชัน",
+    "pos": "noun / verb",
+    "ipa": "/ˈfʌŋk.ʃən/",
+    "example": "Each button has a clear function."
+  },
+  "fundamental": {
+    "th": "พื้นฐาน, สำคัญยิ่ง",
+    "pos": "adjective",
+    "ipa": "/ˌfʌn.dəˈmen.təl/",
+    "example": "Master fundamental grammar before advanced texts."
+  },
+  "generate": {
+    "th": "สร้าง, ก่อให้เกิด",
+    "pos": "verb",
+    "ipa": "/ˈdʒen.ə.reɪt/",
+    "example": "Generate flashcards from scanned words."
+  },
+  "global": {
+    "th": "ระดับโลก, สากล",
+    "pos": "adjective",
+    "ipa": "/ˈɡləʊ.bəl/",
+    "example": "English is widely used in global science."
+  },
+  "goal": {
+    "th": "เป้าหมาย",
+    "pos": "noun",
+    "ipa": "/ɡəʊl/",
+    "example": "Set a realistic study goal every week."
+  },
+  "grammar": {
+    "th": "ไวยากรณ์",
+    "pos": "noun",
+    "ipa": "/ˈɡræm.ər/",
+    "example": "Grammar and vocabulary work together."
+  },
+  "habit": {
+    "th": "นิสัย, ความเคยชิน",
+    "pos": "noun",
+    "ipa": "/ˈhæb.ɪt/",
+    "example": "Reading ten pages daily is a great habit."
+  },
+  "highlight": {
+    "th": "ไฮไลต์, เน้นให้เด่น",
+    "pos": "verb / noun",
+    "ipa": "/ˈhaɪ.laɪt/",
+    "example": "Detected words appear with a subtle highlight."
+  },
+  "hypothesis": {
+    "th": "สมมติฐาน",
+    "pos": "noun",
+    "ipa": "/haɪˈpɒθ.ə.sɪs/",
+    "example": "Test your hypothesis with careful observation."
+  },
+  "identify": {
+    "th": "ระบุ, จำแนก",
+    "pos": "verb",
+    "ipa": "/aɪˈden.tɪ.faɪ/",
+    "example": "Identify keywords in each exam question."
+  },
+  "illustrate": {
+    "th": "แสดงภาพประกอบ, อธิบายให้เห็นภาพ",
+    "pos": "verb",
+    "ipa": "/ˈɪl.ə.streɪt/",
+    "example": "Diagrams illustrate how the algorithm works."
+  },
+  "impact": {
+    "th": "ผลกระทบ, แรงกระแทก",
+    "pos": "noun / verb",
+    "ipa": "/ˈɪm.pækt/",
+    "example": "AI tools have a positive impact on learning."
+  },
+  "implement": {
+    "th": "นำไปปฏิบัติ, ลงมือพัฒนา",
+    "pos": "verb",
+    "ipa": "/ˈɪm.plɪ.ment/",
+    "example": "We will implement live text scanning on mobile."
+  },
+  "important": {
+    "th": "สำคัญ",
+    "pos": "adjective",
+    "ipa": "/ɪmˈpɔː.tənt/",
+    "example": "Save important terms to your study list."
+  },
+  "improve": {
+    "th": "ปรับปรุง, พัฒนาให้ดีขึ้น",
+    "pos": "verb",
+    "ipa": "/ɪmˈpruːv/",
+    "example": "Reviewing saved words will improve your grade."
+  },
+  "include": {
+    "th": "รวมถึง, ประกอบด้วย",
+    "pos": "verb",
+    "ipa": "/ɪnˈkluːd/",
+    "example": "Flashcards include both text and audio."
+  },
+  "increase": {
+    "th": "เพิ่มขึ้น",
+    "pos": "verb / noun",
+    "ipa": "/ɪnˈkriːs/",
+    "example": "Increase your reading speed gradually."
+  },
+  "independent": {
+    "th": "อิสระ, พึ่งพาตนเองได้",
+    "pos": "adjective",
+    "ipa": "/ˌɪn.dɪˈpen.dənt/",
+    "example": "Offline AI makes the app independent of Wi-Fi."
+  },
+  "indicate": {
+    "th": "ชี้ให้เห็น, บ่งบอก",
+    "pos": "verb",
+    "ipa": "/ˈɪn.dɪ.keɪt/",
+    "example": "Green brackets indicate a locked target word."
+  },
+  "influence": {
+    "th": "อิทธิพล, มีอิทธิพลต่อ",
+    "pos": "noun / verb",
+    "ipa": "/ˈɪn.flu.əns/",
+    "example": "Good teachers positively influence students."
+  },
+  "information": {
+    "th": "ข้อมูลข่าวสาร, สารสนเทศ",
+    "pos": "noun",
+    "ipa": "/ˌɪn.fəˈmeɪ.ʃən/",
+    "example": "Organize information into clear bullet points."
+  },
+  "innovation": {
+    "th": "นวัตกรรม",
+    "pos": "noun",
+    "ipa": "/ˌɪn.əˈveɪ.ʃən/",
+    "example": "Mobile OCR is a practical education innovation."
+  },
+  "inspire": {
+    "th": "สร้างแรงบันดาลใจ",
+    "pos": "verb",
+    "ipa": "/ɪnˈspaɪər/",
+    "example": "Great stories inspire lifelong curiosity."
+  },
+  "instant": {
+    "th": "ทันทีทันใด",
+    "pos": "adjective",
+    "ipa": "/ˈɪn.stənt/",
+    "example": "Get instant Thai translations from your camera."
+  },
+  "intelligence": {
+    "th": "สติปัญญา, ความฉลาด",
+    "pos": "noun",
+    "ipa": "/ɪnˈtel.ɪ.dʒəns/",
+    "example": "Artificial intelligence recognizes printed letters."
+  },
+  "interact": {
+    "th": "โต้ตอบ, มีปฏิสัมพันธ์",
+    "pos": "verb",
+    "ipa": "/ˌɪn.təˈrækt/",
+    "example": "Tap any highlighted box to interact with it."
+  },
+  "interface": {
+    "th": "ส่วนติดต่อผู้ใช้, อินเทอร์เฟซ",
+    "pos": "noun",
+    "ipa": "/ˈɪn.tə.feɪs/",
+    "example": "A clean interface keeps focus on the textbook."
+  },
+  "interpret": {
+    "th": "ตีความ, แปลความหมาย",
+    "pos": "verb",
+    "ipa": "/ɪnˈtɜː.prɪt/",
+    "example": "Learn how to interpret charts and tables."
+  },
+  "investigate": {
+    "th": "สืบสวน, ตรวจสอบ, ค้นคว้า",
+    "pos": "verb",
+    "ipa": "/ɪnˈves.tɪ.ɡeɪt/",
+    "example": "Scientists investigate how memory forms."
+  },
+  "knowledge": {
+    "th": "ความรู้",
+    "pos": "noun",
+    "ipa": "/ˈnɒl.ɪdʒ/",
+    "example": "Share knowledge freely with your classmates."
+  },
+  "language": {
+    "th": "ภาษา",
+    "pos": "noun",
+    "ipa": "/ˈlæŋ.ɡwɪdʒ/",
+    "example": "Practice reading English language textbooks."
+  },
+  "learning": {
+    "th": "การเรียนรู้",
+    "pos": "noun",
+    "ipa": "/ˈlɜː.nɪŋ/",
+    "example": "Smart Study turns every page into learning."
+  },
+  "library": {
+    "th": "ห้องสมุด",
+    "pos": "noun",
+    "ipa": "/ˈlaɪ.brər.i/",
+    "example": "Scan reference books quietly in the library."
+  },
+  "literature": {
+    "th": "วรรณกรรม, เอกสารอ้างอิง",
+    "pos": "noun",
+    "ipa": "/ˈlɪt.rə.tʃər/",
+    "example": "Review relevant literature before writing."
+  },
+  "logic": {
+    "th": "ตรรกะ, เหตุผล",
+    "pos": "noun",
+    "ipa": "/ˈlɒdʒ.ɪk/",
+    "example": "Programming relies on clear logic."
+  },
+  "maintain": {
+    "th": "รักษาไว้, ดูแลต่อเนื่อง",
+    "pos": "verb",
+    "ipa": "/meɪnˈteɪn/",
+    "example": "Maintain steady hands for sharper scans."
+  },
+  "manage": {
+    "th": "จัดการ, บริหาร",
+    "pos": "verb",
+    "ipa": "/ˈmæn.ɪdʒ/",
+    "example": "Manage your saved words inside the library tab."
+  },
+  "meaning": {
+    "th": "ความหมาย",
+    "pos": "noun",
+    "ipa": "/ˈmiː.nɪŋ/",
+    "example": "Check the Thai meaning without leaving the page."
+  },
+  "measure": {
+    "th": "วัด, มาตรการ",
+    "pos": "verb / noun",
+    "ipa": "/ˈmeʒ.ər/",
+    "example": "Measure progress by words learned each week."
+  },
+  "memory": {
+    "th": "ความจำ, หน่วยความจำ",
+    "pos": "noun",
+    "ipa": "/ˈmem.ər.i/",
+    "example": "Reviewing before sleep strengthens memory."
+  },
+  "method": {
+    "th": "วิธีการ",
+    "pos": "noun",
+    "ipa": "/ˈmeθ.əd/",
+    "example": "Choose a study method that keeps you engaged."
+  },
+  "mobile": {
+    "th": "มือถือ, เคลื่อนที่ได้",
+    "pos": "adjective / noun",
+    "ipa": "/ˈməʊ.baɪl/",
+    "example": "Mobile devices make scanning effortless."
+  },
+  "model": {
+    "th": "แบบจำลอง, โมเดล AI",
+    "pos": "noun",
+    "ipa": "/ˈmɒd.əl/",
+    "example": "The on-device translation model works offline."
+  },
+  "motivation": {
+    "th": "แรงจูงใจ",
+    "pos": "noun",
+    "ipa": "/ˌməʊ.tɪˈveɪ.ʃən/",
+    "example": "Seeing progress builds motivation to study."
+  },
+  "natural": {
+    "th": "เป็นธรรมชาติ",
+    "pos": "adjective",
+    "ipa": "/ˈnætʃ.ər.əl/",
+    "example": "Listen to natural speech rhythm."
+  },
+  "network": {
+    "th": "เครือข่าย",
+    "pos": "noun",
+    "ipa": "/ˈnet.wɜːk/",
+    "example": "Offline scanning works without a network."
+  },
+  "notebook": {
+    "th": "สมุดบันทึก",
+    "pos": "noun",
+    "ipa": "/ˈnəʊt.bʊk/",
+    "example": "Scan handwritten or printed notes from a notebook."
+  },
+  "objective": {
+    "th": "วัตถุประสงค์, เป็นกลาง",
+    "pos": "noun / adjective",
+    "ipa": "/əbˈdʒek.tɪv/",
+    "example": "The objective is rapid vocabulary lookup."
+  },
+  "observe": {
+    "th": "สังเกต",
+    "pos": "verb",
+    "ipa": "/əbˈzɜːv/",
+    "example": "Observe how prefixes change a word's meaning."
+  },
+  "obtain": {
+    "th": "ได้รับ, หามาได้",
+    "pos": "verb",
+    "ipa": "/əbˈteɪn/",
+    "example": "Obtain reliable facts from peer-reviewed papers."
+  },
+  "offline": {
+    "th": "ออฟไลน์ (ไม่ต้องใช้อินเทอร์เน็ต)",
+    "pos": "adjective / adverb",
+    "ipa": "/ˌɒfˈlaɪn/",
+    "example": "Study anywhere using offline translation."
+  },
+  "opportunity": {
+    "th": "โอกาส",
+    "pos": "noun",
+    "ipa": "/ˌɒp.əˈtʃuː.nə.ti/",
+    "example": "Every article is an opportunity to learn."
+  },
+  "organize": {
+    "th": "จัดระเบียบ, จัดการ",
+    "pos": "verb",
+    "ipa": "/ˈɔː.ɡə.naɪz/",
+    "example": "Organize your vocabulary list by topic."
+  },
+  "original": {
+    "th": "ดั้งเดิม, ต้นฉบับ",
+    "pos": "adjective",
+    "ipa": "/əˈrɪdʒ.ɪ.nəl/",
+    "example": "Keep a photo of the original page."
+  },
+  "outcome": {
+    "th": "ผลลัพธ์",
+    "pos": "noun",
+    "ipa": "/ˈaʊt.kʌm/",
+    "example": "Better study habits lead to a better outcome."
+  },
+  "overview": {
+    "th": "ภาพรวม",
+    "pos": "noun",
+    "ipa": "/ˈəʊ.və.vjuː/",
+    "example": "Skim the overview before deep reading."
+  },
+  "paragraph": {
+    "th": "ย่อหน้า",
+    "pos": "noun",
+    "ipa": "/ˈpær.ə.ɡrɑːf/",
+    "example": "Capture the whole paragraph to tap any word."
+  },
+  "pattern": {
+    "th": "รูปแบบ, ลวดลาย",
+    "pos": "noun",
+    "ipa": "/ˈpæt.ən/",
+    "example": "Notice spelling patterns across related words."
+  },
+  "perform": {
+    "th": "ปฏิบัติ, ทำงาน, แสดง",
+    "pos": "verb",
+    "ipa": "/pəˈfɔːm/",
+    "example": "Modern phones perform OCR in milliseconds."
+  },
+  "perspective": {
+    "th": "มุมมอง, ทัศนคติ",
+    "pos": "noun",
+    "ipa": "/pəˈspek.tɪv/",
+    "example": "Reading broadly gives you a fresh perspective."
+  },
+  "phenomenon": {
+    "th": "ปรากฏการณ์",
+    "pos": "noun",
+    "ipa": "/fəˈnɒm.ɪ.nən/",
+    "example": "Aurora borealis is a stunning natural phenomenon."
+  },
+  "physics": {
+    "th": "วิชาฟิสิกส์",
+    "pos": "noun",
+    "ipa": "/ˈfɪz.ɪks/",
+    "example": "Physics explores motion, energy, and optics."
+  },
+  "potential": {
+    "th": "ศักยภาพ, ที่เป็นไปได้",
+    "pos": "noun / adjective",
+    "ipa": "/pəˈten.ʃəl/",
+    "example": "Mobile vision unlocks huge potential for students."
+  },
+  "practical": {
+    "th": "ใช้ได้จริง, เชิงปฏิบัติ",
+    "pos": "adjective",
+    "ipa": "/ˈpræk.tɪ.kəl/",
+    "example": "This app solves a practical classroom problem."
+  },
+  "practice": {
+    "th": "ฝึกฝน, การฝึกปฏิบัติ",
+    "pos": "verb / noun",
+    "ipa": "/ˈpræk.tɪs/",
+    "example": "Practice speaking each word out loud."
+  },
+  "predict": {
+    "th": "คาดการณ์, ทำนาย",
+    "pos": "verb",
+    "ipa": "/prɪˈdɪkt/",
+    "example": "Can you predict the meaning from context?"
+  },
+  "prepare": {
+    "th": "เตรียมพร้อม",
+    "pos": "verb",
+    "ipa": "/prɪˈpeər/",
+    "example": "Prepare for the exam by reviewing saved cards."
+  },
+  "present": {
+    "th": "นำเสนอ, ปัจจุบัน",
+    "pos": "verb / noun",
+    "ipa": "/prɪˈzent/",
+    "example": "Present your camera project clearly."
+  },
+  "primary": {
+    "th": "หลัก, ขั้นต้น",
+    "pos": "adjective",
+    "ipa": "/ˈpraɪ.mər.i/",
+    "example": "Our primary focus is fast Thai lookup."
+  },
+  "principle": {
+    "th": "หลักการ",
+    "pos": "noun",
+    "ipa": "/ˈprɪn.sə.pəl/",
+    "example": "Explain the core principle behind camera OCR."
+  },
+  "problem": {
+    "th": "ปัญหา, โจทย์",
+    "pos": "noun",
+    "ipa": "/ˈprɒb.ləm/",
+    "example": "Looking up words manually interrupts reading."
+  },
+  "process": {
+    "th": "กระบวนการ, ประมวลผล",
+    "pos": "noun / verb",
+    "ipa": "/ˈprəʊ.ses/",
+    "example": "The recognizer processes frames in real time."
+  },
+  "produce": {
+    "th": "ผลิต, สร้างผลลัพธ์",
+    "pos": "verb",
+    "ipa": "/prəˈdʒuːs/",
+    "example": "Clear images produce accurate translations."
+  },
+  "progress": {
+    "th": "ความก้าวหน้า",
+    "pos": "noun",
+    "ipa": "/ˈprəʊ.ɡres/",
+    "example": "Track your vocabulary progress every week."
+  },
+  "project": {
+    "th": "โครงงาน, โปรเจกต์",
+    "pos": "noun",
+    "ipa": "/ˈprɒdʒ.ekt/",
+    "example": "This Smart Study project uses live camera AI."
+  },
+  "pronounce": {
+    "th": "ออกเสียง",
+    "pos": "verb",
+    "ipa": "/prəˈnaʊns/",
+    "example": "Tap the speaker icon to hear how to pronounce it."
+  },
+  "pronunciation": {
+    "th": "การออกเสียง",
+    "pos": "noun",
+    "ipa": "/prəˌnʌn.siˈeɪ.ʃən/",
+    "example": "Listen carefully to the English pronunciation."
+  },
+  "provide": {
+    "th": "จัดหา, มอบให้",
+    "pos": "verb",
+    "ipa": "/prəˈvaɪd/",
+    "example": "The dictionary provides parts of speech."
+  },
+  "purpose": {
+    "th": "จุดประสงค์, เป้าหมาย",
+    "pos": "noun",
+    "ipa": "/ˈpɜː.pəs/",
+    "example": "The purpose of the scanner is effortless study."
+  },
+  "quality": {
+    "th": "คุณภาพ",
+    "pos": "noun",
+    "ipa": "/ˈkwɒl.ə.ti/",
+    "example": "Image quality affects text detection."
+  },
+  "question": {
+    "th": "คำถาม",
+    "pos": "noun",
+    "ipa": "/ˈkwes.tʃən/",
+    "example": "Scan unfamiliar words in exam questions."
+  },
+  "rapid": {
+    "th": "รวดเร็ว",
+    "pos": "adjective",
+    "ipa": "/ˈræp.ɪd/",
+    "example": "Rapid lookup keeps reading momentum alive."
+  },
+  "reading": {
+    "th": "การอ่าน",
+    "pos": "noun",
+    "ipa": "/ˈriː.dɪŋ/",
+    "example": "Academic reading builds strong comprehension."
+  },
+  "reason": {
+    "th": "เหตุผล",
+    "pos": "noun",
+    "ipa": "/ˈriː.zən/",
+    "example": "Understand the reason behind every grammar rule."
+  },
+  "recognize": {
+    "th": "จดจำได้, ตรวจรู้ (ตัวอักษร/ภาพ)",
+    "pos": "verb",
+    "ipa": "/ˈrek.əɡ.naɪz/",
+    "example": "ML Kit can recognize printed Latin script."
+  },
+  "recommend": {
+    "th": "แนะนำ",
+    "pos": "verb",
+    "ipa": "/ˌrek.əˈmend/",
+    "example": "We recommend good lighting when scanning."
+  },
+  "record": {
+    "th": "บันทึก, ประวัติ",
+    "pos": "verb / noun",
+    "ipa": "/rɪˈkɔːd/",
+    "example": "Keep a record of every difficult term."
+  },
+  "reduce": {
+    "th": "ลดลง",
+    "pos": "verb",
+    "ipa": "/rɪˈdʒuːs/",
+    "example": "Camera lookup reduces dictionary lookup time."
+  },
+  "reference": {
+    "th": "การอ้างอิง, แหล่งข้อมูลอ้างอิง",
+    "pos": "noun",
+    "ipa": "/ˈref.ər.əns/",
+    "example": "Keep your saved words as a quick reference."
+  },
+  "reflect": {
+    "th": "สะท้อน, ครุ่นคิด",
+    "pos": "verb",
+    "ipa": "/rɪˈflekt/",
+    "example": "Reflect on what you learned after each session."
+  },
+  "relevant": {
+    "th": "เกี่ยวข้อง, ตรงประเด็น",
+    "pos": "adjective",
+    "ipa": "/ˈrel.ə.vənt/",
+    "example": "Focus on words relevant to your course."
+  },
+  "reliable": {
+    "th": "น่าเชื่อถือ, ไว้ใจได้",
+    "pos": "adjective",
+    "ipa": "/rɪˈlaɪ.ə.bəl/",
+    "example": "On-device AI provides reliable speed."
+  },
+  "remember": {
+    "th": "จำได้",
+    "pos": "verb",
+    "ipa": "/rɪˈmem.bər/",
+    "example": "Say words aloud to remember them longer."
+  },
+  "require": {
+    "th": "ต้องการ, กำหนดให้มี",
+    "pos": "verb",
+    "ipa": "/rɪˈkwaɪər/",
+    "example": "Live scanning requires camera permission."
+  },
+  "research": {
+    "th": "การวิจัย, ค้นคว้า",
+    "pos": "noun / verb",
+    "ipa": "/rɪˈsɜːtʃ/",
+    "example": "Research papers contain rich academic vocabulary."
+  },
+  "resource": {
+    "th": "ทรัพยากร, แหล่งเรียนรู้",
+    "pos": "noun",
+    "ipa": "/rɪˈzɔːs/",
+    "example": "Free dictionaries are a valuable resource."
+  },
+  "respond": {
+    "th": "ตอบสนอง, ตอบกลับ",
+    "pos": "verb",
+    "ipa": "/rɪˈspɒnd/",
+    "example": "The viewfinder responds immediately to movement."
+  },
+  "result": {
+    "th": "ผลลัพธ์",
+    "pos": "noun",
+    "ipa": "/rɪˈzʌlt/",
+    "example": "Tap a word chip to view the full result."
+  },
+  "review": {
+    "th": "ทบทวน",
+    "pos": "verb / noun",
+    "ipa": "/rɪˈvjuː/",
+    "example": "Review your saved vocabulary before class."
+  },
+  "scan": {
+    "th": "สแกน, กวาดตรวจ",
+    "pos": "verb / noun",
+    "ipa": "/skæn/",
+    "example": "Scan a page of text in under one second."
+  },
+  "science": {
+    "th": "วิทยาศาสตร์",
+    "pos": "noun",
+    "ipa": "/ˈsaɪ.əns/",
+    "example": "Computer science powers optical text recognition."
+  },
+  "search": {
+    "th": "ค้นหา",
+    "pos": "verb / noun",
+    "ipa": "/sɜːtʃ/",
+    "example": "Search through your saved word collection."
+  },
+  "section": {
+    "th": "ส่วน, หมวด, ตอน",
+    "pos": "noun",
+    "ipa": "/ˈsek.ʃən/",
+    "example": "Read each section carefully before answering."
+  },
+  "select": {
+    "th": "เลือก",
+    "pos": "verb",
+    "ipa": "/sɪˈlekt/",
+    "example": "Select any detected word from the ribbon."
+  },
+  "sentence": {
+    "th": "ประโยค",
+    "pos": "noun",
+    "ipa": "/ˈsen.təns/",
+    "example": "Seeing a word in a sentence aids memory."
+  },
+  "significant": {
+    "th": "สำคัญ, มีนัยสำคัญ",
+    "pos": "adjective",
+    "ipa": "/sɪɡˈnɪf.ɪ.kənt/",
+    "example": "There is a significant gain in study speed."
+  },
+  "similar": {
+    "th": "คล้ายคลึงกัน",
+    "pos": "adjective",
+    "ipa": "/ˈsɪm.ɪ.lər/",
+    "example": "Compare words with similar spellings."
+  },
+  "simple": {
+    "th": "เรียบง่าย, ไม่ซับซ้อน",
+    "pos": "adjective",
+    "ipa": "/ˈsɪm.pəl/",
+    "example": "Simple tools are the easiest to use daily."
+  },
+  "skill": {
+    "th": "ทักษะ",
+    "pos": "noun",
+    "ipa": "/skɪl/",
+    "example": "Reading fluently is a lifelong skill."
+  },
+  "solution": {
+    "th": "ทางออก, คำตอบ, วิธีแก้ปัญหา",
+    "pos": "noun",
+    "ipa": "/səˈluː.ʃən/",
+    "example": "Camera AI offers a zero-typing solution."
+  },
+  "source": {
+    "th": "แหล่งที่มา, ต้นฉบับ",
+    "pos": "noun",
+    "ipa": "/sɔːs/",
+    "example": "Check the source badge on every translation."
+  },
+  "specific": {
+    "th": "เฉพาะเจาะจง",
+    "pos": "adjective",
+    "ipa": "/spəˈsɪf.ɪk/",
+    "example": "Aim the reticle at a specific word."
+  },
+  "strategy": {
+    "th": "กลยุทธ์, วิธีวางแผน",
+    "pos": "noun",
+    "ipa": "/ˈstræt.ə.dʒi/",
+    "example": "Combine scanning with spaced review."
+  },
+  "structure": {
+    "th": "โครงสร้าง",
+    "pos": "noun",
+    "ipa": "/ˈstrʌk.tʃər/",
+    "example": "Understand sentence structure to read faster."
+  },
+  "student": {
+    "th": "นักเรียน, นักศึกษา",
+    "pos": "noun",
+    "ipa": "/ˈstjuː.dənt/",
+    "example": "Every student can benefit from smart study tools."
+  },
+  "study": {
+    "th": "เรียน, ศึกษา, การศึกษา",
+    "pos": "verb / noun",
+    "ipa": "/ˈstʌd.i/",
+    "example": "Study smarter with instant camera lookup."
+  },
+  "subject": {
+    "th": "วิชา, หัวข้อ",
+    "pos": "noun",
+    "ipa": "/ˈsʌb.dʒɪkt/",
+    "example": "This subject explores mobile camera apps."
+  },
+  "success": {
+    "th": "ความสำเร็จ",
+    "pos": "noun",
+    "ipa": "/səkˈses/",
+    "example": "Small daily efforts build lasting success."
+  },
+  "suggest": {
+    "th": "แนะนำ, เสนอแนะ",
+    "pos": "verb",
+    "ipa": "/səˈdʒest/",
+    "example": "The guide suggests holding the phone steady."
+  },
+  "summary": {
+    "th": "บทสรุป, เรื่องย่อ",
+    "pos": "noun",
+    "ipa": "/ˈsʌm.ər.i/",
+    "example": "Write a one-paragraph summary after reading."
+  },
+  "support": {
+    "th": "สนับสนุน, รองรับ",
+    "pos": "verb / noun",
+    "ipa": "/səˈpɔːt/",
+    "example": "The app supports both iOS and Android."
+  },
+  "system": {
+    "th": "ระบบ",
+    "pos": "noun",
+    "ipa": "/ˈsɪs.təm/",
+    "example": "The vision system detects English blocks."
+  },
+  "technique": {
+    "th": "เทคนิค",
+    "pos": "noun",
+    "ipa": "/tekˈniːk/",
+    "example": "Optical character recognition is a key technique."
+  },
+  "technology": {
+    "th": "เทคโนโลยี",
+    "pos": "noun",
+    "ipa": "/tekˈnɒl.ə.dʒi/",
+    "example": "On-device AI technology runs at zero cost."
+  },
+  "textbook": {
+    "th": "หนังสือเรียน, ตำรา",
+    "pos": "noun",
+    "ipa": "/ˈtekst.bʊk/",
+    "example": "Point at any English textbook to translate."
+  },
+  "theory": {
+    "th": "ทฤษฎี",
+    "pos": "noun",
+    "ipa": "/ˈθɪə.ri/",
+    "example": "Connect theory with hands-on mobile demos."
+  },
+  "translate": {
+    "th": "แปลภาษา",
+    "pos": "verb",
+    "ipa": "/trænzˈleɪt/",
+    "example": "Translate English words to Thai instantly."
+  },
+  "translation": {
+    "th": "การแปล, คำแปล",
+    "pos": "noun",
+    "ipa": "/trænzˈleɪ.ʃən/",
+    "example": "Offline translation saves mobile data."
+  },
+  "understand": {
+    "th": "เข้าใจ",
+    "pos": "verb",
+    "ipa": "/ˌʌn.dəˈstænd/",
+    "example": "Read slowly until you understand every line."
+  },
+  "university": {
+    "th": "มหาวิทยาลัย",
+    "pos": "noun",
+    "ipa": "/ˌjuː.nɪˈvɜː.sə.ti/",
+    "example": "University courses often use English textbooks."
+  },
+  "useful": {
+    "th": "มีประโยชน์",
+    "pos": "adjective",
+    "ipa": "/ˈjuːs.fəl/",
+    "example": "Pronunciation audio is useful for speaking."
+  },
+  "value": {
+    "th": "คุณค่า, ค่า",
+    "pos": "noun",
+    "ipa": "/ˈvæl.juː/",
+    "example": "Knowledge grows in value when shared."
+  },
+  "various": {
+    "th": "หลากหลาย",
+    "pos": "adjective",
+    "ipa": "/ˈveə.ri.əs/",
+    "example": "Scan text from various printed sources."
+  },
+  "verify": {
+    "th": "ตรวจสอบความถูกต้อง, ยืนยัน",
+    "pos": "verb",
+    "ipa": "/ˈver.ɪ.faɪ/",
+    "example": "Verify the spelling before saving the card."
+  },
+  "vision": {
+    "th": "การมองเห็น, วิสัยทัศน์",
+    "pos": "noun",
+    "ipa": "/ˈvɪʒ.ən/",
+    "example": "Computer vision reads text through your lens."
+  },
+  "vocabulary": {
+    "th": "คำศัพท์, คลังคำศัพท์",
+    "pos": "noun",
+    "ipa": "/vəˈkæb.jə.lər.i/",
+    "example": "Build your vocabulary one page at a time."
+  },
+  "writing": {
+    "th": "การเขียน",
+    "pos": "noun",
+    "ipa": "/ˈraɪ.tɪŋ/",
+    "example": "Strong vocabulary improves academic writing."
+  }
+}

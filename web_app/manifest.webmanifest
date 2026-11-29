@@ -1,0 +1,25 @@
+{
+  "name": "Smart Study — Vocab Scanner",
+  "short_name": "Vocab Scanner",
+  "description": "Camera-based English to Thai academic vocabulary scanner for iOS and mobile browsers.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#000000",
+  "theme_color": "#1B365D",
+  "icons": [
+    {
+      "src": "icons/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
