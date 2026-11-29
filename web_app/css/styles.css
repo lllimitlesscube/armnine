@@ -752,6 +752,51 @@ input {
   color: var(--ink-secondary);
 }
 
+.dict-footer {
+  margin-top: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dict-footer .dict-source {
+  margin-top: 0;
+}
+
+.dict-line-btn {
+  background: none;
+  border: 1px solid var(--paper-border);
+  border-radius: 7px;
+  padding: 3px 8px;
+  color: var(--oxford-navy);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dict-line-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.dict-line-box {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--paper-bg);
+  border: 1px solid var(--paper-border);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-primary);
+}
+
+.dict-line-orig {
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+  margin-bottom: 3px;
+}
+
 /* Bottom Shutter Bar */
 .shutter-bar {
   display: flex;

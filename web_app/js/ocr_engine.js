@@ -146,7 +146,21 @@ export class OcrEngine {
 
     const dataUrl = this._pageCanvas.toDataURL('image/jpeg', 0.90);
     const result = await worker.recognize(this._pageCanvas);
-    const words = extractWordsFromOcr(result?.data?.words || [], 42);
+    const rawWords = [];
+    if (Array.isArray(result?.data?.lines) && result.data.lines.length > 0) {
+      for (const line of result.data.lines) {
+        const lineText = typeof line?.text === 'string' ? line.text : '';
+        if (Array.isArray(line?.words)) {
+          for (const w of line.words) {
+            rawWords.push({ ...w, lineText });
+          }
+        }
+      }
+    }
+    const words = extractWordsFromOcr(
+      rawWords.length > 0 ? rawWords : (result?.data?.words || []),
+      42
+    );
     const unique = uniqueWords(words);
     return { width: outW, height: outH, words, unique, dataUrl };
   }

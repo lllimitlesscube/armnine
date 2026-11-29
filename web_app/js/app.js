@@ -137,6 +137,9 @@ const state = {
   captureUniqueWords: [],
   captureSelectedNormalized: null,
   captureSelectedEntry: null,
+  captureSelectedLine: '',
+  captureLineTranslation: null,
+  captureLineTranslating: false,
   captureLoadingWord: false,
   captureLookupToken: 0,
   captureBatchMap: new Map(),
@@ -173,7 +176,21 @@ function createSvgIcon(pathMarkup, size = 17, fill = 'none') {
   return svg;
 }
 
-function renderDictCard(container, { entry, isLoading, onSpeak, onToggleSave, onClose, compact = false }) {
+function renderDictCard(
+  container,
+  {
+    entry,
+    isLoading,
+    onSpeak,
+    onToggleSave,
+    onClose,
+    compact = false,
+    lineText = '',
+    lineTranslation = null,
+    lineTranslating = false,
+    onTranslateLine = null,
+  }
+) {
   container.replaceChildren();
 
   if (!entry && !isLoading) {
@@ -283,11 +300,43 @@ function renderDictCard(container, { entry, isLoading, onSpeak, onToggleSave, on
     container.appendChild(ex);
   }
 
-  if (entry?.source) {
+  if (lineTranslation?.thai) {
+    const lineBox = document.createElement('div');
+    lineBox.className = 'dict-line-box';
+    const orig = document.createElement('div');
+    orig.className = 'dict-line-orig';
+    orig.textContent = lineTranslation.original;
+    lineBox.appendChild(orig);
+    const thLine = document.createElement('div');
+    thLine.textContent = lineTranslation.thai;
+    lineBox.appendChild(thLine);
+    container.appendChild(lineBox);
+  }
+
+  const hasMultiWordLine =
+    typeof lineText === 'string' && lineText.trim().split(/\s+/).length >= 2;
+  if (entry?.source || hasMultiWordLine) {
+    const footer = document.createElement('div');
+    footer.className = 'dict-footer';
+
     const src = document.createElement('div');
     src.className = 'dict-source';
-    src.textContent = isLoading ? `${entry.source} · กำลังอัปเดต...` : entry.source;
-    container.appendChild(src);
+    if (entry?.source) {
+      src.textContent = isLoading ? `${entry.source} · กำลังอัปเดต...` : entry.source;
+    }
+    footer.appendChild(src);
+
+    if (hasMultiWordLine && onTranslateLine && !lineTranslation?.thai) {
+      const lineBtn = document.createElement('button');
+      lineBtn.type = 'button';
+      lineBtn.className = 'dict-line-btn';
+      lineBtn.disabled = Boolean(lineTranslating);
+      lineBtn.textContent = lineTranslating ? 'กำลังแปลประโยค...' : 'แปลทั้งบรรทัด';
+      lineBtn.addEventListener('click', onTranslateLine);
+      footer.appendChild(lineBtn);
+    }
+
+    container.appendChild(footer);
   }
 }
 
@@ -991,6 +1040,10 @@ function renderCaptureCard() {
     entry: state.captureSelectedEntry,
     isLoading: state.captureLoadingWord,
     compact: true,
+    lineText: state.captureSelectedLine,
+    lineTranslation: state.captureLineTranslation,
+    lineTranslating: state.captureLineTranslating,
+    onTranslateLine: translateSelectedLine,
     onSpeak: speakWord,
     onToggleSave: (entry) => {
       storageService.toggleSave(entry);
@@ -999,6 +1052,25 @@ function renderCaptureCard() {
       renderCaptureWordList();
     },
   });
+}
+
+async function translateSelectedLine() {
+  const line = state.captureSelectedLine;
+  if (!line || state.captureLineTranslating) return;
+  const token = state.captureLookupToken;
+  state.captureLineTranslating = true;
+  renderCaptureCard();
+
+  try {
+    const res = await translationService.translateSentence(line);
+    if (token !== state.captureLookupToken) return;
+    state.captureLineTranslation = res;
+  } finally {
+    if (token === state.captureLookupToken) {
+      state.captureLineTranslating = false;
+      renderCaptureCard();
+    }
+  }
 }
 
 function renderCaptureWordList() {
@@ -1077,6 +1149,9 @@ function renderCaptureWordList() {
 async function selectCaptureWord(word) {
   const token = ++state.captureLookupToken;
   state.captureSelectedNormalized = word.normalized;
+  state.captureSelectedLine = word.lineText || '';
+  state.captureLineTranslation = null;
+  state.captureLineTranslating = false;
   state.captureSelectedEntry = state.captureBatchMap.get(word.normalized) || null;
   state.captureLoadingWord = true;
 

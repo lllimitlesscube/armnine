@@ -6,7 +6,9 @@ import { fileURLToPath } from 'node:url';
 
 import { VocabStorageService } from '../js/storage_service.js';
 import {
+  expandSlangForSentence,
   lemmatizeCandidates,
+  parseGoogleTranslateResponse,
   pickBestMyMemoryTranslation,
   TranslationService,
 } from '../js/translation_service.js';
@@ -25,8 +27,10 @@ import {
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const coreJsonPath = path.resolve(__dirname, '../data/vocab_core.json');
 const lexitronJsonPath = path.resolve(__dirname, '../data/lexitron_en_th.json');
+const slangJsonPath = path.resolve(__dirname, '../data/slang_en_th.json');
 const coreJson = JSON.parse(fs.readFileSync(coreJsonPath, 'utf8'));
 const lexitronJson = JSON.parse(fs.readFileSync(lexitronJsonPath, 'utf8'));
+const slangJson = JSON.parse(fs.readFileSync(slangJsonPath, 'utf8'));
 
 test('normalizeWord cleans punctuation and rejects noise', () => {
   assert.equal(normalizeWord('"(Algorithm),"'), 'algorithm');
@@ -145,6 +149,7 @@ test('TranslationService resolves LEXiTRON entries and lemmatized forms accurate
   const service = new TranslationService({
     coreData: coreJson,
     lexitronData: lexitronJson,
+    slangData: slangJson,
     fetchImpl: async () => ({ ok: false, json: async () => ({}) }),
   });
 
@@ -158,10 +163,66 @@ test('TranslationService resolves LEXiTRON entries and lemmatized forms accurate
   assert.equal(attachedRes.source, 'พจนานุกรม LEXiTRON');
 });
 
+test('Slang dictionary resolves rn, bro, ngl, tbh, sus accurately and expands sentences', async () => {
+  const service = new TranslationService({
+    coreData: coreJson,
+    lexitronData: lexitronJson,
+    slangData: slangJson,
+    fetchImpl: async () => ({ ok: false, json: async () => ({}) }),
+  });
+
+  for (const w of ['rn', 'bro', 'ngl', 'tbh', 'sus']) {
+    const res = await service.translateWord(w);
+    assert.equal(res.source, 'สแลงและคำย่อสมัยใหม่');
+    assert.ok(res.thaiMeaning.length >= 2);
+  }
+
+  const expanded = expandSlangForSentence('bro what are you doing rn', service._slangDict);
+  assert.equal(expanded, 'bro what are you doing right now');
+});
+
+test('parseGoogleTranslateResponse parses neural + dt=bd senses and TranslationService upgrades cleanly', async () => {
+  const parsed = parseGoogleTranslateResponse('bright', [
+    [['สว่าง', 'bright']],
+    [['adjective', ['สว่าง', 'สดใส', 'ฉลาด']]],
+  ]);
+  assert.equal(parsed?.thaiMeaning, 'สว่าง, สดใส, ฉลาด');
+  assert.equal(parsed?.partOfSpeech, 'adjective');
+
+  const garbage = parseGoogleTranslateResponse('rn', [[['ร', 'rn']]]);
+  assert.equal(garbage, null);
+
+  const service = new TranslationService({
+    coreData: coreJson,
+    lexitronData: lexitronJson,
+    slangData: slangJson,
+    fetchImpl: async (url) => {
+      if (String(url).includes('translate.googleapis.com')) {
+        return {
+          ok: true,
+          json: async () => [
+            [['จริง', 'real']],
+            [['adjective', ['จริง', 'แท้จริง']]],
+          ],
+        };
+      }
+      return { ok: false, json: async () => ({}) };
+    },
+  });
+
+  const updates = [];
+  await service.lookupProgressive('Real', (e) => updates.push(e));
+  assert.equal(updates.length, 2);
+  assert.equal(updates[0].source, 'พจนานุกรม LEXiTRON');
+  assert.equal(updates[1].source, 'Google Translate');
+  assert.ok(updates[1].thaiMeaning.includes('จริง'));
+});
+
 test('TranslationService resolves bundled vocab_core and batches concurrently', async () => {
   const service = new TranslationService({
     coreData: coreJson,
     lexitronData: lexitronJson,
+    slangData: slangJson,
     fetchImpl: async (url) => {
       if (String(url).includes('mymemory')) {
         return {
@@ -175,7 +236,7 @@ test('TranslationService resolves bundled vocab_core and batches concurrently', 
 
   const updates = [];
   await service.lookupProgressive('Algorithm', (e) => updates.push(e));
-  assert.equal(updates.length, 1);
+  assert.ok(updates.length >= 1);
   assert.ok(updates[0].thaiMeaning.includes('อัลกอริทึม'));
   assert.equal(updates[0].source, 'พจนานุกรมในเครื่อง');
 

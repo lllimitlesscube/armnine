@@ -34,9 +34,13 @@ export function extractWordsFromOcr(ocrWords, minConfidence = 45) {
     const normalized = normalizeWord(item.text);
     if (!normalized) continue;
     const bbox = item.bbox || { x0: 0, y0: 0, x1: 0, y1: 0 };
+    const lineText = typeof item.lineText === 'string'
+      ? item.lineText
+      : (typeof item.line?.text === 'string' ? item.line.text : '');
     results.push({
       text: displayWord(item.text),
       normalized,
+      lineText: lineText.replace(/\s+/g, ' ').trim(),
       bbox: {
         x0: bbox.x0 ?? 0,
         y0: bbox.y0 ?? 0,

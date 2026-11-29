@@ -74,7 +74,6 @@ export function lemmatizeCandidates(word) {
 function sanitizeThaiCandidate(text) {
   if (typeof text !== 'string') return '';
   let s = text.replace(/\s+/g, ' ').trim();
-  // Strip unbalanced trailing/leading parentheses left by noisy TM segments.
   const openCount = (s.match(/\(/g) || []).length;
   const closeCount = (s.match(/\)/g) || []).length;
   if (closeCount > openCount) {
@@ -93,9 +92,83 @@ function isGarbageThai(word, text) {
   const thaiMatches = text.match(THAI_CHAR_REGEX);
   const thaiCount = thaiMatches ? thaiMatches.length : 0;
   if (thaiCount < 2) return true;
-  // Reject 1-2 char Thai abbreviations like "ร." or "ก."
   if (text.endsWith('.') && thaiCount <= 3 && text.length <= 5) return true;
   return false;
+}
+
+/**
+ * Parses Google Translate's `translate_a/single?client=gtx&dt=t&dt=bd` payload
+ * into `{ thaiMeaning, partOfSpeech }`, rejecting 1-char abbreviations or
+ * echoed input strings.
+ */
+export function parseGoogleTranslateResponse(sourceText, payload, { isSentence = false } = {}) {
+  if (!Array.isArray(payload) || !Array.isArray(payload[0])) return null;
+
+  const primary = payload[0]
+    .map((seg) => (Array.isArray(seg) && typeof seg[0] === 'string' ? seg[0] : ''))
+    .join('')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  let partOfSpeech = null;
+  const meanings = [];
+  const seen = new Set();
+
+  const pushMeaning = (raw) => {
+    const clean = sanitizeThaiCandidate(raw);
+    if (!clean) return;
+    if (isSentence) {
+      if (clean.toLowerCase() === (sourceText || '').trim().toLowerCase()) return;
+      if (!(clean.match(THAI_CHAR_REGEX)?.length >= 1)) return;
+    } else if (isGarbageThai(sourceText, clean)) {
+      return;
+    }
+    if (!seen.has(clean)) {
+      seen.add(clean);
+      meanings.push(clean);
+    }
+  };
+
+  pushMeaning(primary);
+
+  if (!isSentence && Array.isArray(payload[1])) {
+    for (const group of payload[1]) {
+      if (!Array.isArray(group)) continue;
+      if (!partOfSpeech && typeof group[0] === 'string' && group[0].trim()) {
+        partOfSpeech = group[0].trim();
+      }
+      if (Array.isArray(group[1])) {
+        for (const alt of group[1]) {
+          if (typeof alt === 'string') {
+            pushMeaning(alt);
+            if (meanings.length >= 3) break;
+          }
+        }
+      }
+      if (meanings.length >= 3) break;
+    }
+  }
+
+  if (meanings.length === 0) return null;
+  return {
+    thaiMeaning: meanings.slice(0, 3).join(', '),
+    partOfSpeech,
+  };
+}
+
+/**
+ * Expands texting abbreviations in a full sentence using [slangDict]
+ * (e.g. `"bro what are you doing rn"` -> `"bro what are you doing right now"`).
+ */
+export function expandSlangForSentence(sentence, slangDict) {
+  if (typeof sentence !== 'string' || !sentence.trim()) return '';
+  if (!slangDict || typeof slangDict.get !== 'function') return sentence.trim();
+  return sentence
+    .trim()
+    .replace(/\b[a-zA-Z']+\b/g, (token) => {
+      const entry = slangDict.get(token.toLowerCase());
+      return entry?.expand ? entry.expand : token;
+    });
 }
 
 /**
@@ -153,28 +226,46 @@ export function pickBestMyMemoryTranslation(word, payload) {
 }
 
 /**
- * 3-layer free English -> Thai dictionary & translation service:
- * 1. Curated academic dictionary (`data/vocab_core.json`, 0ms, IPA + examples).
- * 2. Full NECTEC LEXiTRON English-Thai dictionary (`data/lexitron_en_th.json`, 0ms).
- * 3. Sanitized MyMemory online fallback + DictionaryAPI IPA/example enrichment.
+ * Google-Translate-Plus English -> Thai translation service:
+ * 1. Modern slang & texting dictionary (`data/slang_en_th.json`, 0ms, accurate for `rn`, `bro`, `ngl`, `tbh`, etc.).
+ * 2. Instant offline dictionary (`data/vocab_core.json` + 35k `data/lexitron_en_th.json`, 0ms).
+ * 3. Live Google Translate neural engine (`translate.googleapis.com`, CORS `*`) + DictionaryAPI IPA/examples,
+ *    with sanitized MyMemory fallback.
  */
 export class TranslationService {
-  constructor({ fetchImpl = null, coreData = null, lexitronData = null } = {}) {
+  constructor({
+    fetchImpl = null,
+    coreData = null,
+    lexitronData = null,
+    slangData = null,
+  } = {}) {
     this._fetch = fetchImpl || ((...args) => globalThis.fetch(...args));
+    this._slangDict = new Map();
     this._coreDict = new Map();
     this._lexitronDict = new Map();
     this._cache = new Map();
     this._inFlight = new Map();
     this._initialized = false;
 
+    if (slangData && typeof slangData === 'object') {
+      this._loadSlangObject(slangData);
+    }
     if (coreData && typeof coreData === 'object') {
       this._loadCoreObject(coreData);
     }
     if (lexitronData && typeof lexitronData === 'object') {
       this._loadLexitronObject(lexitronData);
     }
-    if (coreData && lexitronData) {
+    if (coreData && lexitronData && slangData) {
       this._initialized = true;
+    }
+  }
+
+  _loadSlangObject(obj) {
+    for (const [k, v] of Object.entries(obj)) {
+      if (v && typeof v === 'object') {
+        this._slangDict.set(k.toLowerCase(), v);
+      }
     }
   }
 
@@ -196,11 +287,13 @@ export class TranslationService {
 
   async initialize(
     coreUrl = 'data/vocab_core.json',
-    lexitronUrl = 'data/lexitron_en_th.json'
+    lexitronUrl = 'data/lexitron_en_th.json',
+    slangUrl = 'data/slang_en_th.json'
   ) {
     if (this._initialized) return;
     this._initialized = true;
     await Promise.all([
+      this._slangDict.size === 0 ? this._fetchJsonInto(slangUrl, (j) => this._loadSlangObject(j)) : Promise.resolve(),
       this._coreDict.size === 0 ? this._fetchJsonInto(coreUrl, (j) => this._loadCoreObject(j)) : Promise.resolve(),
       this._lexitronDict.size === 0 ? this._fetchJsonInto(lexitronUrl, (j) => this._loadLexitronObject(j)) : Promise.resolve(),
     ]);
@@ -213,17 +306,33 @@ export class TranslationService {
       const json = await res.json();
       loader(json);
     } catch {
-      // Continue cleanly if offline/missing.
+      // Continue cleanly if offline.
     }
   }
 
   _lookupLocalDictionary(display, key) {
-    const candidates = lemmatizeCandidates(key);
+    const slang = this._slangDict.get(key);
+    if (slang) {
+      return {
+        isSlang: true,
+        entry: {
+          word: display,
+          thaiMeaning: slang.th || '',
+          phonetic: null,
+          partOfSpeech: slang.pos || 'slang',
+          englishDefinition: null,
+          exampleSentence: null,
+          source: 'สแลงและคำย่อสมัยใหม่',
+        },
+      };
+    }
 
+    const candidates = lemmatizeCandidates(key);
     for (const cand of candidates) {
       const core = this._coreDict.get(cand);
       if (core) {
         return {
+          isSlang: false,
           entry: {
             word: display,
             thaiMeaning: core.th || '',
@@ -233,7 +342,6 @@ export class TranslationService {
             exampleSentence: core.example || null,
             source: 'พจนานุกรมในเครื่อง',
           },
-          needsEnrichment: false,
         };
       }
     }
@@ -242,6 +350,7 @@ export class TranslationService {
       const lex = this._lexitronDict.get(cand);
       if (lex) {
         return {
+          isSlang: false,
           entry: {
             word: display,
             thaiMeaning: lex[1] || '',
@@ -251,7 +360,6 @@ export class TranslationService {
             exampleSentence: null,
             source: 'พจนานุกรม LEXiTRON',
           },
-          needsEnrichment: true,
         };
       }
     }
@@ -279,6 +387,10 @@ export class TranslationService {
     this._cache.set(key, entry);
   }
 
+  /**
+   * Emits instant local/slang dictionary translation immediately (0ms), then
+   * upgrades with Google Translate neural translation & IPA phonetics when online.
+   */
   async lookupProgressive(rawWord, onUpdate, { enrichOnline = true } = {}) {
     const display = (rawWord || '').trim();
     const key = display.toLowerCase();
@@ -291,7 +403,9 @@ export class TranslationService {
     const cached = this._getCached(key);
     if (cached) {
       onUpdate?.(cached);
-      if (!enrichOnline || cached.phonetic) return cached;
+      if (!enrichOnline || cached.source === 'Google Translate' || cached.source === 'สแลงและคำย่อสมัยใหม่') {
+        return cached;
+      }
     }
 
     await this.initialize();
@@ -301,22 +415,28 @@ export class TranslationService {
       this._putCache(key, local.entry);
       onUpdate?.(local.entry);
 
-      if (enrichOnline && local.needsEnrichment) {
-        const dictInfo = await this._fetchDictionary(key);
-        if (dictInfo) {
-          const enriched = {
-            ...local.entry,
-            phonetic: dictInfo.phonetic || local.entry.phonetic,
-            partOfSpeech: local.entry.partOfSpeech || dictInfo.partOfSpeech,
-            englishDefinition: dictInfo.definition || null,
-            exampleSentence: dictInfo.example || null,
-          };
-          this._putCache(key, enriched);
-          onUpdate?.(enriched);
-          return enriched;
-        }
+      if (local.isSlang || !enrichOnline) {
+        return local.entry;
       }
-      return local.entry;
+
+      // Upgrade in background with Google Translate neural meaning + DictionaryAPI IPA.
+      const [googleRes, dictInfo] = await Promise.all([
+        this._fetchGoogleTranslate(key),
+        local.entry.phonetic ? Promise.resolve(null) : this._fetchDictionary(key),
+      ]);
+
+      const upgraded = {
+        ...local.entry,
+        thaiMeaning: googleRes?.thaiMeaning || local.entry.thaiMeaning,
+        partOfSpeech: local.entry.partOfSpeech || googleRes?.partOfSpeech || dictInfo?.partOfSpeech || null,
+        phonetic: local.entry.phonetic || dictInfo?.phonetic || null,
+        englishDefinition: local.entry.englishDefinition || dictInfo?.definition || null,
+        exampleSentence: local.entry.exampleSentence || dictInfo?.example || null,
+        source: googleRes ? 'Google Translate' : local.entry.source,
+      };
+      this._putCache(key, upgraded);
+      onUpdate?.(upgraded);
+      return upgraded;
     }
 
     const resolved = await this.translateWord(display, { enrichOnline });
@@ -343,38 +463,38 @@ export class TranslationService {
         await this.initialize();
 
         const local = this._lookupLocalDictionary(display, key);
-        if (local) {
-          let finalEntry = local.entry;
-          if (enrichOnline && local.needsEnrichment) {
-            const dictInfo = await this._fetchDictionary(key);
-            if (dictInfo) {
-              finalEntry = {
-                ...local.entry,
-                phonetic: dictInfo.phonetic || null,
-                partOfSpeech: local.entry.partOfSpeech || dictInfo.partOfSpeech,
-                englishDefinition: dictInfo.definition || null,
-                exampleSentence: dictInfo.example || null,
-              };
-            }
-          }
-          this._putCache(key, finalEntry);
-          return finalEntry;
+        if (local?.isSlang) {
+          this._putCache(key, local.entry);
+          return local.entry;
         }
 
-        const [onlineThai, dictInfo] = await Promise.all([
-          this._fetchOnlineThai(key),
-          enrichOnline ? this._fetchDictionary(key) : Promise.resolve(null),
+        if (!enrichOnline && local) {
+          this._putCache(key, local.entry);
+          return local.entry;
+        }
+
+        const [googleRes, dictInfo] = await Promise.all([
+          this._fetchGoogleTranslate(key),
+          local?.entry.phonetic
+            ? Promise.resolve(null)
+            : (enrichOnline ? this._fetchDictionary(key) : Promise.resolve(null)),
         ]);
 
-        let thaiMeaning = onlineThai;
-        let source = 'แปลออนไลน์';
+        let thaiMeaning = googleRes?.thaiMeaning || local?.entry.thaiMeaning || null;
+        let source = googleRes
+          ? 'Google Translate'
+          : (local ? local.entry.source : 'แปลออนไลน์');
+
+        if (!thaiMeaning) {
+          thaiMeaning = await this._fetchOnlineThaiFallback(key);
+        }
 
         if (!thaiMeaning) {
           if (dictInfo?.definition) {
             thaiMeaning = 'ดูคำอธิบายภาษาอังกฤษด้านล่าง';
             source = 'พจนานุกรม';
           } else {
-            thaiMeaning = 'ไม่พบคำแปล (ลองสแกนคำหลักหรือตรวจสอบอินเทอร์เน็ต)';
+            thaiMeaning = 'ไม่พบคำแปล (ตรวจสอบอินเทอร์เน็ตหรือสแกนคำหลัก)';
             source = 'ออฟไลน์';
           }
         }
@@ -382,10 +502,14 @@ export class TranslationService {
         const entry = {
           word: display,
           thaiMeaning,
-          phonetic: dictInfo?.phonetic || null,
-          partOfSpeech: dictInfo?.partOfSpeech || null,
-          englishDefinition: dictInfo?.definition || null,
-          exampleSentence: dictInfo?.example || null,
+          phonetic: local?.entry.phonetic || dictInfo?.phonetic || null,
+          partOfSpeech:
+            local?.entry.partOfSpeech ||
+            googleRes?.partOfSpeech ||
+            dictInfo?.partOfSpeech ||
+            null,
+          englishDefinition: local?.entry.englishDefinition || dictInfo?.definition || null,
+          exampleSentence: local?.entry.exampleSentence || dictInfo?.example || null,
           source,
         };
         this._putCache(key, entry);
@@ -397,6 +521,37 @@ export class TranslationService {
 
     this._inFlight.set(key, promise);
     return promise;
+  }
+
+  /**
+   * Translates a full OCR line/sentence with slang expansion using Google Translate.
+   */
+  async translateSentence(rawSentence) {
+    const trimmed = (rawSentence || '').replace(/\s+/g, ' ').trim();
+    if (!trimmed) return null;
+    await this.initialize();
+
+    const expanded = expandSlangForSentence(trimmed, this._slangDict);
+    const googleRes = await this._fetchGoogleTranslate(expanded, { isSentence: true });
+    if (googleRes?.thaiMeaning) {
+      return {
+        original: trimmed,
+        expanded,
+        thai: googleRes.thaiMeaning,
+        source: 'Google Translate',
+      };
+    }
+
+    const fallback = await this._fetchOnlineThaiFallback(expanded);
+    if (fallback) {
+      return {
+        original: trimmed,
+        expanded,
+        thai: fallback,
+        source: 'แปลออนไลน์',
+      };
+    }
+    return null;
   }
 
   async translateBatch(words, { concurrency = 4, enrichOnline = false } = {}) {
@@ -435,7 +590,20 @@ export class TranslationService {
     }
   }
 
-  async _fetchOnlineThai(word) {
+  async _fetchGoogleTranslate(text, { isSentence = false } = {}) {
+    try {
+      const dtParams = isSentence ? 'dt=t' : 'dt=t&dt=bd';
+      const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=th&${dtParams}&q=${encodeURIComponent(text)}`;
+      const res = await this._fetchWithTimeout(url, 3800);
+      if (!res.ok) return null;
+      const json = await res.json();
+      return parseGoogleTranslateResponse(text, json, { isSentence });
+    } catch {
+      return null;
+    }
+  }
+
+  async _fetchOnlineThaiFallback(word) {
     try {
       const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(word)}&langpair=en|th`;
       const res = await this._fetchWithTimeout(url, 4000);
