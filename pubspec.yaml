@@ -28,3 +28,4 @@ flutter:
   uses-material-design: true
   assets:
     - assets/vocab_core.json
+    - assets/lexitron_en_th.json

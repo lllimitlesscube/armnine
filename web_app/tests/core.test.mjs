@@ -5,7 +5,11 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { VocabStorageService } from '../js/storage_service.js';
-import { TranslationService } from '../js/translation_service.js';
+import {
+  lemmatizeCandidates,
+  pickBestMyMemoryTranslation,
+  TranslationService,
+} from '../js/translation_service.js';
 import {
   computeBrightnessGain,
   computeCoverCropRect,
@@ -20,7 +24,9 @@ import {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const coreJsonPath = path.resolve(__dirname, '../data/vocab_core.json');
+const lexitronJsonPath = path.resolve(__dirname, '../data/lexitron_en_th.json');
 const coreJson = JSON.parse(fs.readFileSync(coreJsonPath, 'utf8'));
+const lexitronJson = JSON.parse(fs.readFileSync(lexitronJsonPath, 'utf8'));
 
 test('normalizeWord cleans punctuation and rejects noise', () => {
   assert.equal(normalizeWord('"(Algorithm),"'), 'algorithm');
@@ -107,9 +113,55 @@ test('computeBrightnessGain and mapBrightnessToHardwareEv compute expected bound
   assert.equal(mapBrightnessToHardwareEv(0.3, -2, 2, 0.5), 0.5);
 });
 
+test('lemmatizeCandidates produces base forms for inflected words', () => {
+  assert.ok(lemmatizeCandidates('studies').includes('study'));
+  assert.ok(lemmatizeCandidates('focused').includes('focus'));
+  assert.ok(lemmatizeCandidates('running').includes('run'));
+  assert.ok(lemmatizeCandidates('cameras').includes('camera'));
+  assert.ok(lemmatizeCandidates('attached').includes('attach'));
+});
+
+test('pickBestMyMemoryTranslation rejects garbage abbreviations and corrupted TM tags', () => {
+  const realPayload = {
+    responseData: { translatedText: 'ร.' },
+    matches: [
+      { segment: 'real', translation: 'ร.', quality: 74, match: 0.99, 'created-by': 'MateCat' },
+      { segment: 'Real', translation: 'จริง', quality: 0, match: 0.97, 'created-by': 'MateCat' },
+    ],
+  };
+  assert.equal(pickBestMyMemoryTranslation('Real', realPayload), 'จริง');
+
+  const focusPayload = {
+    responseData: { translatedText: 'ได้รับโฟกัสNAME OF TRANSLATORS' },
+    matches: [
+      { segment: 'focus', translation: 'ได้รับโฟกัสNAME OF TRANSLATORS', quality: 0, match: 1, 'created-by': 'Public_Corpora' },
+      { segment: 'focus', translation: 'โฟกัส', quality: 74, match: 0.98, 'created-by': 'MateCat' },
+    ],
+  };
+  assert.equal(pickBestMyMemoryTranslation('focus', focusPayload), 'โฟกัส');
+});
+
+test('TranslationService resolves LEXiTRON entries and lemmatized forms accurately', async () => {
+  const service = new TranslationService({
+    coreData: coreJson,
+    lexitronData: lexitronJson,
+    fetchImpl: async () => ({ ok: false, json: async () => ({}) }),
+  });
+
+  const realRes = await service.translateWord('Real', { enrichOnline: false });
+  assert.equal(realRes.thaiMeaning, 'แท้จริง, มีตัวตน, จริงใจ');
+  assert.equal(realRes.partOfSpeech, 'adj');
+  assert.equal(realRes.source, 'พจนานุกรม LEXiTRON');
+
+  const attachedRes = await service.translateWord('Attached', { enrichOnline: false });
+  assert.ok(attachedRes.thaiMeaning.length >= 2);
+  assert.equal(attachedRes.source, 'พจนานุกรม LEXiTRON');
+});
+
 test('TranslationService resolves bundled vocab_core and batches concurrently', async () => {
   const service = new TranslationService({
     coreData: coreJson,
+    lexitronData: lexitronJson,
     fetchImpl: async (url) => {
       if (String(url).includes('mymemory')) {
         return {

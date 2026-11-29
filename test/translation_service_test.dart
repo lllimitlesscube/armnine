@@ -19,6 +19,46 @@ void main() {
     expect(results.first.source, 'พจนานุกรมในเครื่อง');
   });
 
+  test('TranslationService resolves LEXiTRON and inflected words offline', () async {
+    final mockClient = MockClient((_) async => http.Response('{}', 404));
+    final service = TranslationService(httpClient: mockClient);
+
+    final realEntry = await service.translateWord('Real', enrichOnline: false);
+    expect(realEntry.thaiMeaning, contains('แท้จริง'));
+    expect(realEntry.partOfSpeech, 'adj');
+    expect(realEntry.source, 'พจนานุกรม LEXiTRON');
+
+    final attachedEntry = await service.translateWord(
+      'Attached',
+      enrichOnline: false,
+    );
+    expect(attachedEntry.source, 'พจนานุกรม LEXiTRON');
+    expect(attachedEntry.thaiMeaning.length, greaterThan(1));
+  });
+
+  test('TranslationService.pickBestMyMemoryTranslation filters garbage matches', () {
+    final picked = TranslationService.pickBestMyMemoryTranslation('Real', {
+      'responseData': {'translatedText': 'ร.'},
+      'matches': [
+        {
+          'segment': 'real',
+          'translation': 'ร.',
+          'quality': 74,
+          'match': 0.99,
+          'created-by': 'MateCat',
+        },
+        {
+          'segment': 'Real',
+          'translation': 'จริง',
+          'quality': 0,
+          'match': 0.97,
+          'created-by': 'MateCat',
+        },
+      ],
+    });
+    expect(picked, 'จริง');
+  });
+
   test('TranslationService.translateBatch translates unique words concurrently',
       () async {
     final mockClient = MockClient((request) async {

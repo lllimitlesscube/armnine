@@ -16,16 +16,23 @@ enum TranslationModelStatus {
   offlineFallback,
 }
 
-/// 3-layer English -> Thai vocabulary translator with non-blocking local-first
-/// emission, bounded LRU memory cache, and concurrent batch translation.
+/// 4-layer English -> Thai vocabulary translator:
+/// 1. Curated academic dictionary (`assets/vocab_core.json`, 0ms, IPA + examples).
+/// 2. Full NECTEC LEXiTRON English-Thai dictionary (`assets/lexitron_en_th.json`, 0ms).
+/// 3. Google ML Kit On-Device Translator (`en` -> `th`).
+/// 4. Sanitized MyMemory online fallback + DictionaryAPI enrichment.
 class TranslationService {
   TranslationService({http.Client? httpClient})
     : _http = httpClient ?? http.Client();
 
   static const int _maxCacheEntries = 500;
+  static final RegExp _thaiCharsRegex = RegExp(r'[\u0E00-\u0E7F]');
+  static final RegExp _uppercaseGarbageRegex = RegExp(r'[A-Z]{3,}');
+  static final RegExp _urlRegex = RegExp(r'https?://|www\.', caseSensitive: false);
 
   final http.Client _http;
   final Map<String, Map<String, dynamic>> _coreDict = {};
+  final Map<String, List<String>> _lexitronDict = {};
   final LinkedHashMap<String, VocabEntry> _memoryCache = LinkedHashMap();
   final Map<String, Future<VocabEntry>> _inFlight = {};
 
@@ -37,10 +44,160 @@ class TranslationService {
   OnDeviceTranslatorModelManager? _modelManager;
   bool _initialized = false;
 
+  /// Generates ordered base-word candidates for inflected English forms.
+  static List<String> lemmatizeCandidates(String word) {
+    final w = word.trim().toLowerCase();
+    if (w.isEmpty) return const [];
+    final candidates = <String>[w];
+    void add(String c) {
+      if (c.length >= 2 && !candidates.contains(c)) {
+        candidates.add(c);
+      }
+    }
+
+    if (w.endsWith("'s") || w.endsWith("’s")) {
+      add(w.substring(0, w.length - 2));
+    }
+    if (w.endsWith('ies') && w.length > 4) {
+      add('${w.substring(0, w.length - 3)}y');
+    }
+    if (w.endsWith('ves') && w.length > 4) {
+      add('${w.substring(0, w.length - 3)}f');
+      add('${w.substring(0, w.length - 3)}fe');
+    }
+    if (w.endsWith('es') && w.length > 3) {
+      add(w.substring(0, w.length - 2));
+      add(w.substring(0, w.length - 1));
+    } else if (w.endsWith('s') && !w.endsWith('ss') && w.length > 3) {
+      add(w.substring(0, w.length - 1));
+    }
+    if (w.endsWith('ied') && w.length > 4) {
+      add('${w.substring(0, w.length - 3)}y');
+    }
+    if (w.endsWith('ed') && w.length > 4) {
+      final stem = w.substring(0, w.length - 2);
+      add(stem);
+      add('${stem}e');
+      if (stem.length >= 3 && stem[stem.length - 1] == stem[stem.length - 2]) {
+        add(stem.substring(0, stem.length - 1));
+      }
+    }
+    if (w.endsWith('ing') && w.length > 5) {
+      final stem = w.substring(0, w.length - 3);
+      add(stem);
+      add('${stem}e');
+      if (stem.length >= 3 && stem[stem.length - 1] == stem[stem.length - 2]) {
+        add(stem.substring(0, stem.length - 1));
+      }
+    }
+    if (w.endsWith('iest') && w.length > 5) {
+      add('${w.substring(0, w.length - 4)}y');
+    } else if (w.endsWith('est') && w.length > 4) {
+      add(w.substring(0, w.length - 3));
+      add('${w.substring(0, w.length - 3)}e');
+    }
+    if (w.endsWith('ier') && w.length > 4) {
+      add('${w.substring(0, w.length - 3)}y');
+    } else if (w.endsWith('er') && w.length > 4) {
+      add(w.substring(0, w.length - 2));
+      add('${w.substring(0, w.length - 2)}e');
+    }
+    if (w.endsWith('ly') && w.length > 4) {
+      add(w.substring(0, w.length - 2));
+      add('${w.substring(0, w.length - 2)}le');
+    }
+    return candidates;
+  }
+
+  static String? pickBestMyMemoryTranslation(
+    String word,
+    Map<String, dynamic> payload,
+  ) {
+    final candidates = <_MyMemoryCandidate>[];
+    final matches = payload['matches'];
+    if (matches is List) {
+      for (final m in matches) {
+        if (m is Map<String, dynamic>) {
+          final text = _sanitizeThai(m['translation'] as String? ?? '');
+          candidates.add(
+            _MyMemoryCandidate(
+              text: text,
+              segment: (m['segment'] as String? ?? '').trim(),
+              quality: (m['quality'] as num?)?.toDouble() ?? 0,
+              match: (m['match'] as num?)?.toDouble() ?? 0,
+              createdBy: (m['created-by'] as String? ?? ''),
+            ),
+          );
+        }
+      }
+    }
+
+    final data = payload['responseData'] as Map<String, dynamic>?;
+    final topText = _sanitizeThai(data?['translatedText'] as String? ?? '');
+    if (topText.isNotEmpty) {
+      candidates.add(
+        _MyMemoryCandidate(
+          text: topText,
+          segment: word,
+          quality: 50,
+          match: 0.9,
+          createdBy: 'top',
+        ),
+      );
+    }
+
+    String? bestText;
+    var bestScore = double.negativeInfinity;
+    final targetLower = word.trim().toLowerCase();
+
+    for (final c in candidates) {
+      if (_isGarbageThai(word, c.text)) continue;
+      var score = c.match * 100 + c.quality * 0.4;
+      if (c.segment.toLowerCase() == targetLower) score += 20;
+      if (c.createdBy == 'MT!' || c.createdBy.toLowerCase() == 'microsoft') {
+        score += 35;
+      }
+      if (c.text.length <= 36) score += 15;
+      if (c.text.length > 80) score -= 25;
+
+      if (score > bestScore) {
+        bestScore = score;
+        bestText = c.text;
+      }
+    }
+    return bestText;
+  }
+
+  static String _sanitizeThai(String raw) {
+    var s = raw.replaceAll(RegExp(r'\s+'), ' ').trim();
+    final openCount = '('.allMatches(s).length;
+    final closeCount = ')'.allMatches(s).length;
+    if (closeCount > openCount) {
+      s = s.replaceAll(RegExp(r'\)+$'), '').trim();
+    } else if (openCount > closeCount) {
+      s = s.replaceAll(RegExp(r'^\(+'), '').trim();
+    }
+    return s;
+  }
+
+  static bool _isGarbageThai(String word, String text) {
+    if (text.isEmpty) return true;
+    if (text.toLowerCase() == word.trim().toLowerCase()) return true;
+    if (_uppercaseGarbageRegex.hasMatch(text)) return true;
+    if (_urlRegex.hasMatch(text)) return true;
+    final thaiCount = _thaiCharsRegex.allMatches(text).length;
+    if (thaiCount < 2) return true;
+    if (text.endsWith('.') && thaiCount <= 3 && text.length <= 5) return true;
+    return false;
+  }
+
   Future<void> initialize() async {
     if (_initialized) return;
     _initialized = true;
-    await _loadCoreDictionary();
+    await Future.wait([
+      _loadCoreDictionary(),
+      _loadLexitronDictionary(),
+    ]);
     unawaited(_prepareMlKitModel());
   }
 
@@ -54,9 +211,23 @@ class TranslationService {
               entry.value as Map<String, dynamic>;
         }
       }
-    } catch (_) {
-      // Non-fatal: translator continues via ML Kit and online fallback.
-    }
+    } catch (_) {}
+  }
+
+  Future<void> _loadLexitronDictionary() async {
+    try {
+      final raw = await rootBundle.loadString('assets/lexitron_en_th.json');
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      for (final entry in decoded.entries) {
+        final val = entry.value;
+        if (val is List && val.length >= 2) {
+          _lexitronDict[entry.key.toLowerCase()] = [
+            val[0].toString(),
+            val[1].toString(),
+          ];
+        }
+      }
+    } catch (_) {}
   }
 
   Future<void> _prepareMlKitModel() async {
@@ -104,8 +275,45 @@ class TranslationService {
     await _prepareMlKitModel();
   }
 
-  /// Streams local/on-device translation immediately (<10ms when cached/offline),
-  /// then yields an enriched entry with IPA & examples if online lookup succeeds.
+  ({VocabEntry entry, bool needsEnrichment})? _lookupLocalDictionary(
+    String display,
+    String key,
+  ) {
+    final candidates = lemmatizeCandidates(key);
+    for (final cand in candidates) {
+      final core = _coreDict[cand];
+      if (core != null) {
+        return (
+          entry: VocabEntry(
+            word: display,
+            thaiMeaning: (core['th'] as String?) ?? '',
+            phonetic: core['ipa'] as String?,
+            partOfSpeech: core['pos'] as String?,
+            exampleSentence: core['example'] as String?,
+            source: 'พจนานุกรมในเครื่อง',
+          ),
+          needsEnrichment: false,
+        );
+      }
+    }
+
+    for (final cand in candidates) {
+      final lex = _lexitronDict[cand];
+      if (lex != null) {
+        return (
+          entry: VocabEntry(
+            word: display,
+            thaiMeaning: lex[1],
+            partOfSpeech: lex[0],
+            source: 'พจนานุกรม LEXiTRON',
+          ),
+          needsEnrichment: true,
+        );
+      }
+    }
+    return null;
+  }
+
   Stream<VocabEntry> translateWordStream(
     String rawWord, {
     bool enrichOnline = true,
@@ -129,30 +337,32 @@ class TranslationService {
 
     await initialize();
 
-    // 1. Instant bundled dictionary lookup (0 ms).
-    final core = _coreDict[key];
-    if (core != null) {
-      final entry = VocabEntry(
-        word: display,
-        thaiMeaning: (core['th'] as String?) ?? '',
-        phonetic: core['ipa'] as String?,
-        partOfSpeech: core['pos'] as String?,
-        exampleSentence: core['example'] as String?,
-        source: 'พจนานุกรมในเครื่อง',
-      );
-      _putCache(key, entry);
-      yield entry;
+    final local = _lookupLocalDictionary(display, key);
+    if (local != null) {
+      _putCache(key, local.entry);
+      yield local.entry;
+      if (enrichOnline && local.needsEnrichment) {
+        final dictInfo = await _fetchEnglishDictionary(key);
+        if (dictInfo != null) {
+          final enriched = local.entry.copyWith(
+            phonetic: dictInfo.phonetic ?? local.entry.phonetic,
+            partOfSpeech: local.entry.partOfSpeech ?? dictInfo.partOfSpeech,
+            englishDefinition: dictInfo.definition,
+            exampleSentence: dictInfo.example,
+          );
+          _putCache(key, enriched);
+          yield enriched;
+        }
+      }
       return;
     }
 
-    // 2. Fast on-device ML Kit translation.
     String? thaiTranslation;
-    var sourceLabel = 'แปลออฟไลน์';
     if (modelStatus.value == TranslationModelStatus.ready &&
         _mlTranslator != null) {
       try {
         final translated = (await _mlTranslator!.translateText(key)).trim();
-        if (translated.isNotEmpty && translated.toLowerCase() != key) {
+        if (translated.isNotEmpty && !_isGarbageThai(key, translated)) {
           thaiTranslation = translated;
         }
       } catch (_) {}
@@ -162,7 +372,7 @@ class TranslationService {
       final fastEntry = VocabEntry(
         word: display,
         thaiMeaning: thaiTranslation,
-        source: sourceLabel,
+        source: 'แปลออฟไลน์',
       );
       _putCache(key, fastEntry);
       yield fastEntry;
@@ -182,12 +392,10 @@ class TranslationService {
       return;
     }
 
-    // 3. Fallback when offline Thai model is unavailable: parallel free APIs.
     final resolved = await translateWord(display, enrichOnline: enrichOnline);
     yield resolved;
   }
 
-  /// One-shot translation with in-flight deduplication and bounded cache.
   Future<VocabEntry> translateWord(
     String rawWord, {
     bool enrichOnline = true,
@@ -224,7 +432,6 @@ class TranslationService {
     });
   }
 
-  /// Translates a list of words concurrently in bounded chunks.
   Future<Map<String, VocabEntry>> translateBatch(
     List<String> words, {
     int concurrency = 4,
@@ -264,16 +471,21 @@ class TranslationService {
   }) async {
     await initialize();
 
-    final core = _coreDict[key];
-    if (core != null) {
-      return VocabEntry(
-        word: displayWord,
-        thaiMeaning: (core['th'] as String?) ?? '',
-        phonetic: core['ipa'] as String?,
-        partOfSpeech: core['pos'] as String?,
-        exampleSentence: core['example'] as String?,
-        source: 'พจนานุกรมในเครื่อง',
-      );
+    final local = _lookupLocalDictionary(displayWord, key);
+    if (local != null) {
+      if (!enrichOnline || !local.needsEnrichment) {
+        return local.entry;
+      }
+      final dictInfo = await _fetchEnglishDictionary(key);
+      if (dictInfo != null) {
+        return local.entry.copyWith(
+          phonetic: dictInfo.phonetic ?? local.entry.phonetic,
+          partOfSpeech: local.entry.partOfSpeech ?? dictInfo.partOfSpeech,
+          englishDefinition: dictInfo.definition,
+          exampleSentence: dictInfo.example,
+        );
+      }
+      return local.entry;
     }
 
     String? thaiTranslation;
@@ -283,7 +495,7 @@ class TranslationService {
         _mlTranslator != null) {
       try {
         final cleaned = (await _mlTranslator!.translateText(key)).trim();
-        if (cleaned.isNotEmpty && cleaned.toLowerCase() != key) {
+        if (cleaned.isNotEmpty && !_isGarbageThai(key, cleaned)) {
           thaiTranslation = cleaned;
         }
       } catch (_) {}
@@ -307,7 +519,7 @@ class TranslationService {
 
     if (thaiTranslation == null || thaiTranslation.isEmpty) {
       if (dictInfo != null && dictInfo.definition != null) {
-        thaiTranslation = 'กำลังเตรียมโมเดลภาษาไทย (ดูคำอธิบายด้านล่าง)';
+        thaiTranslation = 'ดูคำอธิบายภาษาอังกฤษด้านล่าง';
         sourceLabel = 'พจนานุกรม';
       } else {
         thaiTranslation = 'ยังไม่มีคำแปลออฟไลน์';
@@ -351,14 +563,7 @@ class TranslationService {
       final res = await _http.get(uri).timeout(const Duration(seconds: 4));
       if (res.statusCode != 200) return null;
       final json = jsonDecode(res.body) as Map<String, dynamic>;
-      final data = json['responseData'] as Map<String, dynamic>?;
-      final translated = (data?['translatedText'] as String?)?.trim();
-      if (translated == null ||
-          translated.isEmpty ||
-          translated.toLowerCase() == word.toLowerCase()) {
-        return null;
-      }
-      return translated;
+      return pickBestMyMemoryTranslation(word, json);
     } catch (_) {
       return null;
     }
@@ -438,4 +643,20 @@ class _DictionaryInfo {
   final String? partOfSpeech;
   final String? definition;
   final String? example;
+}
+
+class _MyMemoryCandidate {
+  const _MyMemoryCandidate({
+    required this.text,
+    required this.segment,
+    required this.quality,
+    required this.match,
+    required this.createdBy,
+  });
+
+  final String text;
+  final String segment;
+  final double quality;
+  final double match;
+  final String createdBy;
 }
