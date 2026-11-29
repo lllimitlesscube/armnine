@@ -30,7 +30,30 @@
           <span class="reticle-baseline"></span>
         </div>
       </div>
-      <div id="focus-ring" class="focus-ring hidden" aria-hidden="true"></div>
+      <div id="focus-reticle" class="focus-reticle hidden" aria-hidden="true">
+        <div class="focus-square">
+          <span class="focus-tick focus-tick-t"></span>
+          <span class="focus-tick focus-tick-b"></span>
+          <span class="focus-tick focus-tick-l"></span>
+          <span class="focus-tick focus-tick-r"></span>
+        </div>
+        <div class="focus-exposure-rail">
+          <div class="focus-exposure-track"></div>
+          <div id="focus-sun" class="focus-sun">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+              <circle cx="12" cy="12" r="4"></circle>
+              <line x1="12" y1="2" x2="12" y2="5"></line>
+              <line x1="12" y1="19" x2="12" y2="22"></line>
+              <line x1="4.93" y1="4.93" x2="7.05" y2="7.05"></line>
+              <line x1="16.95" y1="16.95" x2="19.07" y2="19.07"></line>
+              <line x1="2" y1="12" x2="5" y2="12"></line>
+              <line x1="19" y1="12" x2="22" y2="12"></line>
+              <line x1="4.93" y1="19.07" x2="7.05" y2="16.95"></line>
+              <line x1="16.95" y1="7.05" x2="19.07" y2="4.93"></line>
+            </svg>
+          </div>
+        </div>
+      </div>
 
       <!-- Fallback when camera permission denied or non-HTTPS -->
       <section id="camera-fallback" class="camera-fallback hidden" aria-live="polite">
@@ -89,6 +112,10 @@
           </button>
         </div>
       </header>
+
+      <div id="aeaf-lock-row" class="aeaf-lock-row hidden">
+        <span class="aeaf-lock-pill">AE/AF LOCK</span>
+      </div>
 
       <div id="brightness-panel" class="brightness-panel hidden" aria-label="แถบปรับความสว่าง">
         <svg class="brightness-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">

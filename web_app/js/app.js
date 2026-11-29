@@ -36,7 +36,10 @@ const els = {
   cameraStage: document.getElementById('camera-stage'),
   cameraVideo: document.getElementById('camera-video'),
   reticleBox: document.getElementById('reticle-box'),
-  focusRing: document.getElementById('focus-ring'),
+  focusReticle: document.getElementById('focus-reticle'),
+  focusSquare: document.querySelector('#focus-reticle .focus-square'),
+  focusSun: document.getElementById('focus-sun'),
+  aeAfLockRow: document.getElementById('aeaf-lock-row'),
   btnZoom: document.getElementById('btn-zoom'),
   cameraFallback: document.getElementById('camera-fallback'),
   fallbackTitle: document.getElementById('fallback-title'),
@@ -107,8 +110,16 @@ const state = {
   exposureStep: 0.1,
   brightnessLevel: 0,
   brightnessPanelOpen: false,
-  focusRingTimer: null,
+  focusVisible: false,
+  aeAfLocked: false,
+  focusDimTimer: null,
+  focusHideTimer: null,
   focusRestoreTimer: null,
+  longPressTimer: null,
+  touchStartX: 0,
+  touchStartY: 0,
+  touchStartBrightness: 0,
+  isDraggingExposure: false,
   pinchStartDist: 0,
   pinchStartZoom: 1,
   suppressNextClick: false,
@@ -438,6 +449,16 @@ async function startCamera() {
       applyBrightness(state.brightnessLevel);
     }
 
+    if (Array.isArray(caps?.focusMode) && caps.focusMode.includes('continuous')) {
+      try {
+        await state.videoTrack.applyConstraints({
+          advanced: [{ focusMode: 'continuous' }],
+        });
+      } catch {
+        // Ignore if continuous autofocus is already default or unsupported.
+      }
+    }
+
     scheduleNextLiveScan(500);
   } catch {
     state.cameraReady = false;
@@ -574,6 +595,11 @@ async function applyBrightness(level) {
     : `${evDisplay > 0 ? '+' : ''}${evDisplay.toFixed(1)}`;
   els.brightnessValue.textContent = formatted;
 
+  // Update attached sun icon position along the focus square exposure rail.
+  // Top (10%) = brightest (+1), Bottom (90%) = darkest (-1).
+  const sunPercent = 50 - clamped * 40;
+  els.focusSun.style.top = `${sunPercent.toFixed(1)}%`;
+
   const isAdjusted = Math.abs(clamped) > 0.01;
   els.btnBrightnessReset.classList.toggle('hidden', !isAdjusted);
   els.btnBrightness.classList.toggle(
@@ -626,68 +652,126 @@ function cycleZoom() {
   applyZoom(next);
 }
 
-async function handleTapToFocus(clientX, clientY) {
-  if (!state.cameraReady || state.activeView !== 'camera') return;
-  const rect = els.cameraStage.getBoundingClientRect();
-  const localX = clientX - rect.left;
-  const localY = clientY - rect.top;
+function showFocusReticle(localX, localY, stageWidth, { lock = false } = {}) {
+  state.focusVisible = true;
+  state.aeAfLocked = lock;
+  els.aeAfLockRow.classList.toggle('hidden', !lock);
 
-  // Show and re-trigger optical focus ring animation.
-  els.focusRing.style.left = `${localX}px`;
-  els.focusRing.style.top = `${localY}px`;
-  els.focusRing.classList.add('hidden');
-  void els.focusRing.offsetWidth;
-  els.focusRing.classList.remove('hidden');
-  clearTimeout(state.focusRingTimer);
-  state.focusRingTimer = setTimeout(() => {
-    els.focusRing.classList.add('hidden');
-  }, 950);
+  els.focusReticle.style.left = `${localX}px`;
+  els.focusReticle.style.top = `${localY}px`;
+  els.focusReticle.classList.toggle('flip-left', localX > stageWidth - 104);
+  els.focusReticle.classList.remove('dimmed', 'hidden');
 
-  // Attempt hardware autofocus point when supported by browser/camera track.
-  if (state.videoTrack) {
-    const caps = state.videoTrack.getCapabilities?.() || {};
-    const point = mapTapToNormalizedVideoPoint(
-      localX,
-      localY,
-      rect.width,
-      rect.height,
-      els.cameraVideo.videoWidth,
-      els.cameraVideo.videoHeight
-    );
+  els.focusSquare.classList.remove('pulse-lock');
+  void els.focusReticle.offsetWidth;
+  if (lock) {
+    els.focusSquare.classList.add('pulse-lock');
+  }
 
-    const advanced = {};
-    if (Array.isArray(caps.focusMode)) {
-      if (caps.focusMode.includes('single-shot')) {
-        advanced.focusMode = 'single-shot';
-      } else if (caps.focusMode.includes('manual')) {
-        advanced.focusMode = 'manual';
-      }
+  refreshFocusHideTimers();
+}
+
+function refreshFocusHideTimers() {
+  clearTimeout(state.focusDimTimer);
+  clearTimeout(state.focusHideTimer);
+  if (!state.focusVisible) return;
+
+  if (state.aeAfLocked) {
+    els.focusReticle.classList.remove('dimmed');
+    return;
+  }
+
+  state.focusDimTimer = setTimeout(() => {
+    els.focusReticle.classList.add('dimmed');
+  }, 1600);
+
+  state.focusHideTimer = setTimeout(() => {
+    state.focusVisible = false;
+    els.focusReticle.classList.add('hidden');
+  }, 3400);
+}
+
+async function triggerHardwareFocus(point, { lock = false } = {}) {
+  if (!state.videoTrack) return;
+  const caps = state.videoTrack.getCapabilities?.() || {};
+  const focusModes = Array.isArray(caps.focusMode) ? caps.focusMode : [];
+  const exposureModes = Array.isArray(caps.exposureMode) ? caps.exposureMode : [];
+
+  clearTimeout(state.focusRestoreTimer);
+
+  let applied = false;
+  // 1. Try pointsOfInterest + single-shot autofocus/autoexposure.
+  const withPoi = {};
+  if ('pointsOfInterest' in caps || focusModes.length > 0) {
+    withPoi.pointsOfInterest = [point];
+  }
+  if (focusModes.includes('single-shot')) {
+    withPoi.focusMode = 'single-shot';
+  }
+  if (exposureModes.includes('single-shot')) {
+    withPoi.exposureMode = 'single-shot';
+  }
+
+  if (Object.keys(withPoi).length > 0) {
+    try {
+      await state.videoTrack.applyConstraints({ advanced: [withPoi] });
+      applied = true;
+    } catch {
+      // Fall through to focusMode-only constraint.
     }
-    if ('pointsOfInterest' in caps || Array.isArray(caps.focusMode)) {
-      advanced.pointsOfInterest = [point];
-    }
+  }
 
-    if (Object.keys(advanced).length > 0) {
+  // 2. Fallback if browser rejects pointsOfInterest (common on Android/iOS WebRTC).
+  if (!applied) {
+    const modeOnly = {};
+    if (focusModes.includes('single-shot')) {
+      modeOnly.focusMode = 'single-shot';
+    } else if (focusModes.includes('manual')) {
+      modeOnly.focusMode = 'manual';
+    }
+    if (Object.keys(modeOnly).length > 0) {
       try {
-        await state.videoTrack.applyConstraints({ advanced: [advanced] });
+        await state.videoTrack.applyConstraints({ advanced: [modeOnly] });
+        applied = true;
       } catch {
-        // iOS Safari may ignore pointsOfInterest; ring + quick rescan still apply.
-      }
-
-      if (Array.isArray(caps.focusMode) && caps.focusMode.includes('continuous')) {
-        clearTimeout(state.focusRestoreTimer);
-        state.focusRestoreTimer = setTimeout(async () => {
-          try {
-            await state.videoTrack?.applyConstraints({
-              advanced: [{ focusMode: 'continuous' }],
-            });
-          } catch {
-            // Ignore restore failure.
-          }
-        }, 1200);
+        // Ignore if camera track rejects focusMode.
       }
     }
   }
+
+  // 3. Unless AE/AF locked, return to continuous tracking after 1.8s.
+  if (!lock && focusModes.includes('continuous')) {
+    state.focusRestoreTimer = setTimeout(async () => {
+      try {
+        const restore = { focusMode: 'continuous' };
+        if (exposureModes.includes('continuous')) {
+          restore.exposureMode = 'continuous';
+        }
+        await state.videoTrack?.applyConstraints({ advanced: [restore] });
+      } catch {
+        // Ignore restore failure.
+      }
+    }, 1800);
+  }
+}
+
+async function handleTapToFocus(clientX, clientY, { lock = false } = {}) {
+  if (!state.cameraReady || state.activeView !== 'camera') return;
+  const rect = els.cameraStage.getBoundingClientRect();
+  const localX = Math.max(40, Math.min(rect.width - 40, clientX - rect.left));
+  const localY = Math.max(60, Math.min(rect.height - 60, clientY - rect.top));
+
+  showFocusReticle(localX, localY, rect.width, { lock });
+
+  const point = mapTapToNormalizedVideoPoint(
+    localX,
+    localY,
+    rect.width,
+    rect.height,
+    els.cameraVideo.videoWidth,
+    els.cameraVideo.videoHeight
+  );
+  await triggerHardwareFocus(point, { lock });
 
   if (!state.livePaused) {
     scheduleNextLiveScan(180);
@@ -1177,19 +1261,40 @@ els.cameraStage.addEventListener('click', (e) => {
     state.suppressNextClick = false;
     return;
   }
-  handleTapToFocus(e.clientX, e.clientY);
+  handleTapToFocus(e.clientX, e.clientY, { lock: false });
 });
 
 els.cameraStage.addEventListener(
   'touchstart',
   (e) => {
-    if (e.touches.length === 2 && state.supportsZoom) {
+    clearTimeout(state.longPressTimer);
+    if (e.touches.length === 2) {
       state.suppressNextClick = true;
-      state.pinchStartDist = Math.hypot(
-        e.touches[0].clientX - e.touches[1].clientX,
-        e.touches[0].clientY - e.touches[1].clientY
-      );
-      state.pinchStartZoom = state.zoomCurrent;
+      state.isDraggingExposure = false;
+      if (state.supportsZoom) {
+        state.pinchStartDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        state.pinchStartZoom = state.zoomCurrent;
+      }
+      return;
+    }
+
+    if (e.touches.length === 1 && state.cameraReady && state.activeView === 'camera') {
+      const t = e.touches[0];
+      state.touchStartX = t.clientX;
+      state.touchStartY = t.clientY;
+      state.touchStartBrightness = state.brightnessLevel;
+      state.isDraggingExposure = false;
+
+      state.longPressTimer = setTimeout(() => {
+        if (!state.isDraggingExposure) {
+          state.suppressNextClick = true;
+          navigator.vibrate?.(18);
+          handleTapToFocus(t.clientX, t.clientY, { lock: true });
+        }
+      }, 500);
     }
   },
   { passive: true }
@@ -1199,12 +1304,52 @@ els.cameraStage.addEventListener(
   'touchmove',
   (e) => {
     if (e.touches.length === 2 && state.supportsZoom && state.pinchStartDist > 0) {
+      clearTimeout(state.longPressTimer);
       const dist = Math.hypot(
         e.touches[0].clientX - e.touches[1].clientX,
         e.touches[0].clientY - e.touches[1].clientY
       );
       applyZoom(state.pinchStartZoom * (dist / state.pinchStartDist));
+      return;
     }
+
+    if (e.touches.length === 1) {
+      const t = e.touches[0];
+      const dx = Math.abs(t.clientX - state.touchStartX);
+      const dy = t.clientY - state.touchStartY;
+      if (dx > 10 || Math.abs(dy) > 10) {
+        clearTimeout(state.longPressTimer);
+      }
+
+      if (state.focusVisible && Math.abs(dy) > 10) {
+        state.isDraggingExposure = true;
+        state.suppressNextClick = true;
+        els.focusReticle.classList.remove('dimmed');
+        applyBrightness(state.touchStartBrightness - dy / 160);
+        refreshFocusHideTimers();
+      }
+    }
+  },
+  { passive: true }
+);
+
+els.cameraStage.addEventListener(
+  'touchend',
+  () => {
+    clearTimeout(state.longPressTimer);
+    if (state.isDraggingExposure) {
+      state.isDraggingExposure = false;
+      refreshFocusHideTimers();
+    }
+  },
+  { passive: true }
+);
+
+els.cameraStage.addEventListener(
+  'touchcancel',
+  () => {
+    clearTimeout(state.longPressTimer);
+    state.isDraggingExposure = false;
   },
   { passive: true }
 );

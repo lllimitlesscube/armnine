@@ -172,41 +172,140 @@ input {
   background: rgba(232, 190, 84, 0.35);
 }
 
-/* Tap-to-Focus Optical Ring & Zoom Pill */
-.focus-ring {
+/* Real Camera App Focus Square + Attached Exposure Rail + AE/AF Lock */
+.focus-reticle {
   position: absolute;
-  width: 56px;
-  height: 56px;
-  margin-left: -28px;
-  margin-top: -28px;
-  border-radius: 50%;
-  border: 1.5px solid var(--gold-dark);
+  width: 72px;
+  height: 72px;
+  margin-left: -36px;
+  margin-top: -36px;
   pointer-events: none;
   z-index: 3;
-  animation: focusPulse 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  transition: opacity 260ms ease;
 }
 
-.focus-ring::after {
-  content: '';
+.focus-reticle.dimmed {
+  opacity: 0.42;
+}
+
+.focus-square {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  border: 1.5px solid var(--gold-dark);
+  animation: focusSnap 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.focus-square.pulse-lock {
+  animation: focusLockPulse 360ms ease-in-out 2;
+}
+
+.focus-tick {
   position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 4px;
-  height: 4px;
-  margin-left: -2px;
-  margin-top: -2px;
-  border-radius: 50%;
   background: var(--gold-dark);
 }
 
-@keyframes focusPulse {
+.focus-tick-t {
+  top: 0;
+  left: 50%;
+  width: 1.5px;
+  height: 6px;
+  margin-left: -0.75px;
+}
+
+.focus-tick-b {
+  bottom: 0;
+  left: 50%;
+  width: 1.5px;
+  height: 6px;
+  margin-left: -0.75px;
+}
+
+.focus-tick-l {
+  left: 0;
+  top: 50%;
+  width: 6px;
+  height: 1.5px;
+  margin-top: -0.75px;
+}
+
+.focus-tick-r {
+  right: 0;
+  top: 50%;
+  width: 6px;
+  height: 1.5px;
+  margin-top: -0.75px;
+}
+
+.focus-exposure-rail {
+  position: absolute;
+  left: 82px;
+  top: -8px;
+  width: 20px;
+  height: 88px;
+}
+
+.focus-reticle.flip-left .focus-exposure-rail {
+  left: -30px;
+}
+
+.focus-exposure-track {
+  position: absolute;
+  left: 9.5px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(232, 190, 84, 0.45);
+}
+
+.focus-sun {
+  position: absolute;
+  left: 1px;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  margin-top: -9px;
+  display: grid;
+  place-items: center;
+  color: var(--gold-dark);
+  background: rgba(0, 0, 0, 0.55);
+  border-radius: 50%;
+}
+
+.aeaf-lock-row {
+  display: flex;
+  justify-content: center;
+  padding-top: 8px;
+  pointer-events: none;
+}
+
+.aeaf-lock-pill {
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--gold-dark);
+  color: #000000;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+}
+
+@keyframes focusSnap {
   0% {
-    transform: scale(1.26);
-    opacity: 0.55;
+    transform: scale(1.32);
+    opacity: 0.45;
   }
   100% {
     transform: scale(1);
     opacity: 1;
+  }
+}
+
+@keyframes focusLockPulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.12);
   }
 }
 

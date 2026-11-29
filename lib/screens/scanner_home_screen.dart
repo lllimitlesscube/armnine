@@ -59,6 +59,9 @@ class _ScannerHomeScreenState extends State<ScannerHomeScreen>
   final ValueNotifier<bool> _loadingEntryNotifier = ValueNotifier(false);
   final ValueNotifier<String?> _lockedWordNotifier = ValueNotifier(null);
   final ValueNotifier<Offset?> _focusPointNotifier = ValueNotifier(null);
+  final ValueNotifier<bool> _focusDimmedNotifier = ValueNotifier(false);
+  final ValueNotifier<bool> _aeAfLockedNotifier = ValueNotifier(false);
+  final ValueNotifier<double> _exposureNotifier = ValueNotifier(0.0);
   final ValueNotifier<double> _zoomNotifier = ValueNotifier(1.0);
 
   CameraController? _cameraController;
@@ -78,6 +81,13 @@ class _ScannerHomeScreenState extends State<ScannerHomeScreen>
   double _currentZoom = 1.0;
   double _baseZoom = 1.0;
 
+  double _minExposure = -2.0;
+  double _maxExposure = 2.0;
+  double _currentExposure = 0.0;
+  double _dragStartExposure = 0.0;
+  Offset? _dragStartFocalPoint;
+
+  Timer? _focusDimTimer;
   Timer? _focusIndicatorTimer;
   StreamSubscription<VocabEntry>? _translationSub;
 
@@ -97,6 +107,7 @@ class _ScannerHomeScreenState extends State<ScannerHomeScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _focusDimTimer?.cancel();
     _focusIndicatorTimer?.cancel();
     _translationSub?.cancel();
     _overlayData.dispose();
@@ -105,6 +116,9 @@ class _ScannerHomeScreenState extends State<ScannerHomeScreen>
     _loadingEntryNotifier.dispose();
     _lockedWordNotifier.dispose();
     _focusPointNotifier.dispose();
+    _focusDimmedNotifier.dispose();
+    _aeAfLockedNotifier.dispose();
+    _exposureNotifier.dispose();
     _zoomNotifier.dispose();
     _disposeCamera();
     _textRecognizer.close();
@@ -190,6 +204,12 @@ class _ScannerHomeScreenState extends State<ScannerHomeScreen>
 
       final minZoom = await controller.getMinZoomLevel();
       final maxZoom = await controller.getMaxZoomLevel();
+      var minExp = -2.0;
+      var maxExp = 2.0;
+      try {
+        minExp = await controller.getMinExposureOffset();
+        maxExp = await controller.getMaxExposureOffset();
+      } catch (_) {}
 
       if (!mounted) {
         await controller.dispose();
@@ -201,6 +221,10 @@ class _ScannerHomeScreenState extends State<ScannerHomeScreen>
       _maxZoom = maxZoom.clamp(minZoom, 6.0);
       _currentZoom = minZoom;
       _zoomNotifier.value = minZoom;
+      _minExposure = minExp;
+      _maxExposure = maxExp > minExp ? maxExp : minExp + 4.0;
+      _currentExposure = 0.0;
+      _exposureNotifier.value = 0.0;
 
       setState(() {
         _initializingCamera = false;
@@ -453,25 +477,60 @@ class _ScannerHomeScreenState extends State<ScannerHomeScreen>
     }
   }
 
-  Future<void> _handleTapToFocus(
-    TapUpDetails details,
-    BoxConstraints constraints,
-  ) async {
+  Future<void> _applyCameraFocus(
+    Offset localPosition,
+    BoxConstraints constraints, {
+    required bool lock,
+  }) async {
     final controller = _cameraController;
     if (controller == null || !controller.value.isInitialized) return;
 
-    final dx = (details.localPosition.dx / constraints.maxWidth).clamp(0.0, 1.0);
-    final dy = (details.localPosition.dy / constraints.maxHeight).clamp(0.0, 1.0);
+    final clampedX = localPosition.dx.clamp(40.0, constraints.maxWidth - 40.0);
+    final clampedY = localPosition.dy.clamp(60.0, constraints.maxHeight - 60.0);
+    final dx = (clampedX / constraints.maxWidth).clamp(0.0, 1.0);
+    final dy = (clampedY / constraints.maxHeight).clamp(0.0, 1.0);
 
-    _focusPointNotifier.value = details.localPosition;
-    _focusIndicatorTimer?.cancel();
-    _focusIndicatorTimer = Timer(const Duration(milliseconds: 900), () {
-      _focusPointNotifier.value = null;
-    });
+    _aeAfLockedNotifier.value = lock;
+    _focusDimmedNotifier.value = false;
+    _focusPointNotifier.value = Offset(clampedX, clampedY);
+    _scheduleFocusReticleTimers(locked: lock);
 
     try {
       await controller.setFocusPoint(Offset(dx, dy));
       await controller.setExposurePoint(Offset(dx, dy));
+      await controller.setFocusMode(
+        lock ? FocusMode.locked : FocusMode.auto,
+      );
+      await controller.setExposureMode(
+        lock ? ExposureMode.locked : ExposureMode.auto,
+      );
+    } catch (_) {}
+  }
+
+  void _scheduleFocusReticleTimers({required bool locked}) {
+    _focusDimTimer?.cancel();
+    _focusIndicatorTimer?.cancel();
+    if (locked) return;
+
+    _focusDimTimer = Timer(const Duration(milliseconds: 1600), () {
+      if (mounted) _focusDimmedNotifier.value = true;
+    });
+    _focusIndicatorTimer = Timer(const Duration(milliseconds: 3400), () {
+      if (mounted) _focusPointNotifier.value = null;
+    });
+  }
+
+  Future<void> _setHardwareExposure(double nextExposure) async {
+    final controller = _cameraController;
+    if (controller == null || !controller.value.isInitialized) return;
+    final clamped = nextExposure.clamp(_minExposure, _maxExposure);
+    if ((clamped - _currentExposure).abs() < 0.04) return;
+    _currentExposure = clamped;
+    _exposureNotifier.value = clamped;
+    _focusDimmedNotifier.value = false;
+    _scheduleFocusReticleTimers(locked: _aeAfLockedNotifier.value);
+    try {
+      await controller.setExposureOffset(clamped);
     } catch (_) {}
   }
 
@@ -511,6 +570,7 @@ class _ScannerHomeScreenState extends State<ScannerHomeScreen>
               child: Column(
                 children: [
                   _buildTopBar(),
+                  _buildAeAfLockBanner(),
                   const Spacer(),
                   _buildZoomPill(),
                   _buildDetectedRibbon(),
@@ -637,16 +697,46 @@ class _ScannerHomeScreenState extends State<ScannerHomeScreen>
       builder: (context, constraints) {
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTapUp: (details) => _handleTapToFocus(details, constraints),
-          onScaleStart: (_) => _baseZoom = _currentZoom,
+          onTapUp: (details) => _applyCameraFocus(
+            details.localPosition,
+            constraints,
+            lock: false,
+          ),
+          onLongPressStart: (details) {
+            HapticFeedback.mediumImpact();
+            _applyCameraFocus(
+              details.localPosition,
+              constraints,
+              lock: true,
+            );
+          },
+          onScaleStart: (details) {
+            _baseZoom = _currentZoom;
+            _dragStartExposure = _currentExposure;
+            _dragStartFocalPoint = details.localFocalPoint;
+          },
           onScaleUpdate: (details) async {
-            final next = (_baseZoom * details.scale).clamp(_minZoom, _maxZoom);
-            if ((next - _currentZoom).abs() < 0.04) return;
-            _currentZoom = next;
-            _zoomNotifier.value = next;
-            try {
-              await controller.setZoomLevel(next);
-            } catch (_) {}
+            if (details.pointerCount >= 2) {
+              final next = (_baseZoom * details.scale).clamp(
+                _minZoom,
+                _maxZoom,
+              );
+              if ((next - _currentZoom).abs() < 0.04) return;
+              _currentZoom = next;
+              _zoomNotifier.value = next;
+              try {
+                await controller.setZoomLevel(next);
+              } catch (_) {}
+            } else if (_focusPointNotifier.value != null &&
+                _dragStartFocalPoint != null) {
+              final dy = details.localFocalPoint.dy - _dragStartFocalPoint!.dy;
+              if (dy.abs() > 8) {
+                final span = (_maxExposure - _minExposure).clamp(1.0, 8.0);
+                await _setHardwareExposure(
+                  _dragStartExposure - (dy / 180.0) * (span / 2),
+                );
+              }
+            }
           },
           child: Stack(
             fit: StackFit.expand,
@@ -671,22 +761,38 @@ class _ScannerHomeScreenState extends State<ScannerHomeScreen>
                 valueListenable: _focusPointNotifier,
                 builder: (context, point, _) {
                   if (point == null) return const SizedBox.shrink();
-                  return Positioned(
-                    left: point.dx - 26,
-                    top: point.dy - 26,
-                    child: IgnorePointer(
-                      child: Container(
-                        width: 52,
-                        height: 52,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: AppTheme.goldDark,
-                            width: 1.5,
-                          ),
-                        ),
-                      ),
-                    ),
+                  final flipLeft = point.dx > constraints.maxWidth - 104;
+                  return ValueListenableBuilder<bool>(
+                    valueListenable: _focusDimmedNotifier,
+                    builder: (context, dimmed, _) {
+                      return ValueListenableBuilder<double>(
+                        valueListenable: _exposureNotifier,
+                        builder: (context, exposure, _) {
+                          final norm = _maxExposure > _minExposure
+                              ? ((exposure - _minExposure) /
+                                      (_maxExposure - _minExposure))
+                                  .clamp(0.0, 1.0)
+                              : 0.5;
+                          return Positioned(
+                            left: point.dx - (flipLeft ? 64 : 36),
+                            top: point.dy - 44,
+                            child: IgnorePointer(
+                              child: AnimatedOpacity(
+                                opacity: dimmed ? 0.42 : 1.0,
+                                duration: const Duration(milliseconds: 240),
+                                child: CustomPaint(
+                                  size: const Size(100, 88),
+                                  painter: _CameraFocusSquarePainter(
+                                    sunNormalized: norm,
+                                    flipLeft: flipLeft,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      );
+                    },
                   );
                 },
               ),
@@ -849,6 +955,34 @@ class _ScannerHomeScreenState extends State<ScannerHomeScreen>
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildAeAfLockBanner() {
+    return ValueListenableBuilder<bool>(
+      valueListenable: _aeAfLockedNotifier,
+      builder: (context, locked, _) {
+        if (!locked) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: AppTheme.goldDark,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: const Text(
+              'AE/AF LOCK',
+              style: TextStyle(
+                color: AppTheme.opticalBlack,
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.7,
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -1207,5 +1341,82 @@ class _OpticalReticlePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _OpticalReticlePainter oldDelegate) {
     return oldDelegate.active != active;
+  }
+}
+
+class _CameraFocusSquarePainter extends CustomPainter {
+  const _CameraFocusSquarePainter({
+    required this.sunNormalized,
+    required this.flipLeft,
+  });
+
+  final double sunNormalized;
+  final bool flipLeft;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final squareLeft = flipLeft ? 28.0 : 0.0;
+    const squareSize = 72.0;
+    const squareTop = 8.0;
+    final box = Rect.fromLTWH(squareLeft, squareTop, squareSize, squareSize);
+
+    final boxPaint = Paint()
+      ..color = AppTheme.goldDark
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+
+    canvas.drawRect(box, boxPaint);
+
+    // 4 inward midpoint tick marks like iOS Camera.
+    const tick = 6.0;
+    canvas.drawLine(
+      Offset(box.center.dx, box.top),
+      Offset(box.center.dx, box.top + tick),
+      boxPaint,
+    );
+    canvas.drawLine(
+      Offset(box.center.dx, box.bottom),
+      Offset(box.center.dx, box.bottom - tick),
+      boxPaint,
+    );
+    canvas.drawLine(
+      Offset(box.left, box.center.dy),
+      Offset(box.left + tick, box.center.dy),
+      boxPaint,
+    );
+    canvas.drawLine(
+      Offset(box.right, box.center.dy),
+      Offset(box.right - tick, box.center.dy),
+      boxPaint,
+    );
+
+    // Attached vertical exposure sun rail.
+    final railX = flipLeft ? 10.0 : box.right + 14.0;
+    const railTop = 4.0;
+    final railBottom = size.height - 4.0;
+    final railPaint = Paint()
+      ..color = AppTheme.goldDark.withValues(alpha: 0.45)
+      ..strokeWidth = 1.0;
+
+    canvas.drawLine(
+      Offset(railX, railTop),
+      Offset(railX, railBottom),
+      railPaint,
+    );
+
+    final sunY = railBottom - sunNormalized * (railBottom - railTop);
+    final sunBgPaint = Paint()..color = Colors.black.withValues(alpha: 0.65);
+    canvas.drawCircle(Offset(railX, sunY), 7.5, sunBgPaint);
+    canvas.drawCircle(
+      Offset(railX, sunY),
+      3.5,
+      Paint()..color = AppTheme.goldDark,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _CameraFocusSquarePainter oldDelegate) {
+    return oldDelegate.sunNormalized != sunNormalized ||
+        oldDelegate.flipLeft != flipLeft;
   }
 }
