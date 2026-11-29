@@ -156,3 +156,27 @@ export function mapImageRectToElementRect(
   const height = (bbox.y1 - bbox.y0) * scale;
   return { left, top, width, height };
 }
+
+/**
+ * Converts a tap coordinate `(tapX, tapY)` on an `object-fit: cover` <video>
+ * container into normalized `[0..1]` camera sensor coordinates for WebRTC
+ * `pointsOfInterest`.
+ */
+export function mapTapToNormalizedVideoPoint(tapX, tapY, viewW, viewH, videoW, videoH) {
+  if (viewW <= 0 || viewH <= 0 || videoW <= 0 || videoH <= 0) {
+    return { x: 0.5, y: 0.5 };
+  }
+  const scale = Math.max(viewW / videoW, viewH / videoH);
+  const renderedW = videoW * scale;
+  const renderedH = videoH * scale;
+  const offsetX = (viewW - renderedW) / 2;
+  const offsetY = (viewH - renderedH) / 2;
+
+  const vx = (tapX - offsetX) / scale;
+  const vy = (tapY - offsetY) / scale;
+
+  return {
+    x: Math.max(0, Math.min(1, vx / videoW)),
+    y: Math.max(0, Math.min(1, vy / videoH)),
+  };
+}

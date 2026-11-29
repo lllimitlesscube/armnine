@@ -30,6 +30,7 @@
           <span class="reticle-baseline"></span>
         </div>
       </div>
+      <div id="focus-ring" class="focus-ring hidden" aria-hidden="true"></div>
 
       <!-- Fallback when camera permission denied or non-HTTPS -->
       <section id="camera-fallback" class="camera-fallback hidden" aria-live="polite">
@@ -77,6 +78,10 @@
       </header>
 
       <div class="hud-spacer"></div>
+
+      <div class="zoom-row">
+        <button id="btn-zoom" type="button" class="zoom-pill tabular hidden" aria-label="ปรับระยะซูมกล้อง">1.0×</button>
+      </div>
 
       <div id="detected-strip" class="detected-strip hidden" aria-label="คำศัพท์ที่ตรวจพบ"></div>
 

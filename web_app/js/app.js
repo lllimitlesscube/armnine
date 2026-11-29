@@ -1,7 +1,10 @@
 import { OcrEngine } from './ocr_engine.js';
 import { VocabStorageService } from './storage_service.js';
 import { TranslationService } from './translation_service.js';
-import { mapImageRectToElementRect } from './vocab_extractor.js';
+import {
+  mapImageRectToElementRect,
+  mapTapToNormalizedVideoPoint,
+} from './vocab_extractor.js';
 
 const NORM_RETICLE = { left: 0.14, top: 0.30, width: 0.72, height: 0.16 };
 const DEMO_WORDS = [
@@ -31,6 +34,8 @@ const els = {
   cameraStage: document.getElementById('camera-stage'),
   cameraVideo: document.getElementById('camera-video'),
   reticleBox: document.getElementById('reticle-box'),
+  focusRing: document.getElementById('focus-ring'),
+  btnZoom: document.getElementById('btn-zoom'),
   cameraFallback: document.getElementById('camera-fallback'),
   fallbackTitle: document.getElementById('fallback-title'),
   fallbackDesc: document.getElementById('fallback-desc'),
@@ -84,6 +89,16 @@ const state = {
   ocrBusy: false,
   ocrTimer: null,
   lastWordsSignature: '',
+
+  supportsZoom: false,
+  zoomMin: 1,
+  zoomMax: 1,
+  zoomCurrent: 1,
+  focusRingTimer: null,
+  focusRestoreTimer: null,
+  pinchStartDist: 0,
+  pinchStartZoom: 1,
+  suppressNextClick: false,
 
   lockedNormalized: null,
   pendingNormalized: null,
@@ -380,6 +395,19 @@ async function startCamera() {
 
     const caps = state.videoTrack?.getCapabilities?.();
     els.btnTorch.classList.toggle('hidden', !caps?.torch);
+
+    if (caps?.zoom && typeof caps.zoom.min === 'number' && caps.zoom.max > caps.zoom.min) {
+      state.supportsZoom = true;
+      state.zoomMin = caps.zoom.min;
+      state.zoomMax = Math.min(caps.zoom.max, 6);
+      state.zoomCurrent = Math.max(caps.zoom.min, Math.min(caps.zoom.max, 1));
+      els.btnZoom.classList.remove('hidden');
+      updateZoomBadge();
+    } else {
+      state.supportsZoom = false;
+      els.btnZoom.classList.add('hidden');
+    }
+
     scheduleNextLiveScan(500);
   } catch {
     state.cameraReady = false;
@@ -482,6 +510,102 @@ async function toggleTorch() {
     els.btnTorch.classList.toggle('active', next);
   } catch {
     // Torch unsupported on this device/browser.
+  }
+}
+
+function updateZoomBadge() {
+  els.btnZoom.textContent = `${state.zoomCurrent.toFixed(1)}×`;
+  els.btnZoom.classList.toggle('zoomed', state.zoomCurrent > state.zoomMin + 0.05);
+}
+
+async function applyZoom(nextZoom) {
+  if (!state.supportsZoom || !state.videoTrack) return;
+  const clamped = Math.max(state.zoomMin, Math.min(state.zoomMax, nextZoom));
+  if (Math.abs(clamped - state.zoomCurrent) < 0.03) return;
+  state.zoomCurrent = clamped;
+  updateZoomBadge();
+  try {
+    await state.videoTrack.applyConstraints({ advanced: [{ zoom: clamped }] });
+  } catch {
+    // Ignore unsupported zoom constraint.
+  }
+}
+
+function cycleZoom() {
+  if (!state.supportsZoom) return;
+  const presets = [1, 1.5, 2].filter((z) => z >= state.zoomMin && z <= state.zoomMax);
+  if (presets.length === 0) {
+    presets.push(state.zoomMin, (state.zoomMin + state.zoomMax) / 2);
+  }
+  const next = presets.find((z) => z > state.zoomCurrent + 0.15) ?? presets[0];
+  applyZoom(next);
+}
+
+async function handleTapToFocus(clientX, clientY) {
+  if (!state.cameraReady || state.activeView !== 'camera') return;
+  const rect = els.cameraStage.getBoundingClientRect();
+  const localX = clientX - rect.left;
+  const localY = clientY - rect.top;
+
+  // Show and re-trigger optical focus ring animation.
+  els.focusRing.style.left = `${localX}px`;
+  els.focusRing.style.top = `${localY}px`;
+  els.focusRing.classList.add('hidden');
+  void els.focusRing.offsetWidth;
+  els.focusRing.classList.remove('hidden');
+  clearTimeout(state.focusRingTimer);
+  state.focusRingTimer = setTimeout(() => {
+    els.focusRing.classList.add('hidden');
+  }, 950);
+
+  // Attempt hardware autofocus point when supported by browser/camera track.
+  if (state.videoTrack) {
+    const caps = state.videoTrack.getCapabilities?.() || {};
+    const point = mapTapToNormalizedVideoPoint(
+      localX,
+      localY,
+      rect.width,
+      rect.height,
+      els.cameraVideo.videoWidth,
+      els.cameraVideo.videoHeight
+    );
+
+    const advanced = {};
+    if (Array.isArray(caps.focusMode)) {
+      if (caps.focusMode.includes('single-shot')) {
+        advanced.focusMode = 'single-shot';
+      } else if (caps.focusMode.includes('manual')) {
+        advanced.focusMode = 'manual';
+      }
+    }
+    if ('pointsOfInterest' in caps || Array.isArray(caps.focusMode)) {
+      advanced.pointsOfInterest = [point];
+    }
+
+    if (Object.keys(advanced).length > 0) {
+      try {
+        await state.videoTrack.applyConstraints({ advanced: [advanced] });
+      } catch {
+        // iOS Safari may ignore pointsOfInterest; ring + quick rescan still apply.
+      }
+
+      if (Array.isArray(caps.focusMode) && caps.focusMode.includes('continuous')) {
+        clearTimeout(state.focusRestoreTimer);
+        state.focusRestoreTimer = setTimeout(async () => {
+          try {
+            await state.videoTrack?.applyConstraints({
+              advanced: [{ focusMode: 'continuous' }],
+            });
+          } catch {
+            // Ignore restore failure.
+          }
+        }, 1200);
+      }
+    }
+  }
+
+  if (!state.livePaused) {
+    scheduleNextLiveScan(180);
   }
 }
 
@@ -951,7 +1075,45 @@ els.btnFallbackUpload.addEventListener('click', () => els.fileInput.click());
 els.btnFallbackDemo.addEventListener('click', openDemoTextbookPage);
 els.btnGallery.addEventListener('click', () => els.fileInput.click());
 els.btnTorch.addEventListener('click', toggleTorch);
+els.btnZoom.addEventListener('click', cycleZoom);
 els.btnPause.addEventListener('click', togglePause);
+
+els.cameraStage.addEventListener('click', (e) => {
+  if (state.suppressNextClick) {
+    state.suppressNextClick = false;
+    return;
+  }
+  handleTapToFocus(e.clientX, e.clientY);
+});
+
+els.cameraStage.addEventListener(
+  'touchstart',
+  (e) => {
+    if (e.touches.length === 2 && state.supportsZoom) {
+      state.suppressNextClick = true;
+      state.pinchStartDist = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+      state.pinchStartZoom = state.zoomCurrent;
+    }
+  },
+  { passive: true }
+);
+
+els.cameraStage.addEventListener(
+  'touchmove',
+  (e) => {
+    if (e.touches.length === 2 && state.supportsZoom && state.pinchStartDist > 0) {
+      const dist = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+      applyZoom(state.pinchStartZoom * (dist / state.pinchStartDist));
+    }
+  },
+  { passive: true }
+);
 els.btnOpenSaved.addEventListener('click', () => showView('saved'));
 els.btnSavedBack.addEventListener('click', () => showView('camera'));
 els.btnCaptureBack.addEventListener('click', () => showView('camera'));

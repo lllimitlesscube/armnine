@@ -10,6 +10,7 @@ import {
   computeCoverCropRect,
   extractWordsFromOcr,
   mapImageRectToElementRect,
+  mapTapToNormalizedVideoPoint,
   normalizeWord,
   pickCenterWord,
   uniqueWords,
@@ -80,6 +81,16 @@ test('mapImageRectToElementRect projects contain & cover boxes accurately', () =
   assert.ok(Math.abs(contain.left - 50) < 0.01);
   assert.ok(Math.abs(contain.top - 350) < 0.01);
   assert.ok(Math.abs(contain.width - 100) < 0.01);
+});
+
+test('mapTapToNormalizedVideoPoint maps center and edges under cover fit', () => {
+  const center = mapTapToNormalizedVideoPoint(195, 422, 390, 844, 1280, 720);
+  assert.ok(Math.abs(center.x - 0.5) < 0.01);
+  assert.ok(Math.abs(center.y - 0.5) < 0.01);
+
+  const clamped = mapTapToNormalizedVideoPoint(-50, 9999, 390, 844, 1280, 720);
+  assert.ok(clamped.x >= 0 && clamped.x <= 1);
+  assert.ok(clamped.y >= 0 && clamped.y <= 1);
 });
 
 test('TranslationService resolves bundled vocab_core and batches concurrently', async () => {
