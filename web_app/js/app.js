@@ -2,6 +2,8 @@ import { OcrEngine } from './ocr_engine.js';
 import { VocabStorageService } from './storage_service.js';
 import { TranslationService } from './translation_service.js';
 import {
+  computeBrightnessGain,
+  mapBrightnessToHardwareEv,
   mapImageRectToElementRect,
   mapTapToNormalizedVideoPoint,
 } from './vocab_extractor.js';
@@ -46,6 +48,11 @@ const els = {
 
   ocrDot: document.getElementById('ocr-dot'),
   ocrStatusText: document.getElementById('ocr-status-text'),
+  btnBrightness: document.getElementById('btn-brightness'),
+  brightnessPanel: document.getElementById('brightness-panel'),
+  brightnessSlider: document.getElementById('brightness-slider'),
+  brightnessValue: document.getElementById('brightness-value'),
+  btnBrightnessReset: document.getElementById('btn-brightness-reset'),
   btnTorch: document.getElementById('btn-torch'),
   btnOpenSaved: document.getElementById('btn-open-saved'),
   savedCountBadge: document.getElementById('saved-count-badge'),
@@ -94,6 +101,12 @@ const state = {
   zoomMin: 1,
   zoomMax: 1,
   zoomCurrent: 1,
+  supportsHardwareExposure: false,
+  exposureMin: -2,
+  exposureMax: 2,
+  exposureStep: 0.1,
+  brightnessLevel: 0,
+  brightnessPanelOpen: false,
   focusRingTimer: null,
   focusRestoreTimer: null,
   pinchStartDist: 0,
@@ -408,6 +421,23 @@ async function startCamera() {
       els.btnZoom.classList.add('hidden');
     }
 
+    if (
+      caps?.exposureCompensation &&
+      typeof caps.exposureCompensation.min === 'number' &&
+      caps.exposureCompensation.max > caps.exposureCompensation.min
+    ) {
+      state.supportsHardwareExposure = true;
+      state.exposureMin = caps.exposureCompensation.min;
+      state.exposureMax = caps.exposureCompensation.max;
+      state.exposureStep = caps.exposureCompensation.step || 0;
+    } else {
+      state.supportsHardwareExposure = false;
+    }
+
+    if (state.brightnessLevel !== 0) {
+      applyBrightness(state.brightnessLevel);
+    }
+
     scheduleNextLiveScan(500);
   } catch {
     state.cameraReady = false;
@@ -464,11 +494,15 @@ async function runLiveScanStep() {
   try {
     const viewW = els.cameraStage.clientWidth;
     const viewH = els.cameraStage.clientHeight;
+    const ocrGain = state.supportsHardwareExposure
+      ? 1
+      : computeBrightnessGain(state.brightnessLevel);
     const { unique, target } = await ocrEngine.recognizeLiveReticle(
       els.cameraVideo,
       viewW,
       viewH,
-      NORM_RETICLE
+      NORM_RETICLE,
+      { brightnessGain: ocrGain }
     );
 
     if (state.activeView === 'camera' && !state.livePaused) {
@@ -510,6 +544,57 @@ async function toggleTorch() {
     els.btnTorch.classList.toggle('active', next);
   } catch {
     // Torch unsupported on this device/browser.
+  }
+}
+
+function toggleBrightnessPanel() {
+  state.brightnessPanelOpen = !state.brightnessPanelOpen;
+  els.brightnessPanel.classList.toggle('hidden', !state.brightnessPanelOpen);
+  els.btnBrightness.classList.toggle(
+    'active',
+    state.brightnessPanelOpen || Math.abs(state.brightnessLevel) > 0.01
+  );
+}
+
+async function applyBrightness(level) {
+  const clamped = Math.max(-1, Math.min(1, Number(level) || 0));
+  state.brightnessLevel = clamped;
+  els.brightnessSlider.value = String(Math.round(clamped * 100));
+
+  const evDisplay = state.supportsHardwareExposure
+    ? mapBrightnessToHardwareEv(
+        clamped,
+        state.exposureMin,
+        state.exposureMax,
+        state.exposureStep
+      )
+    : clamped * 2;
+  const formatted = Math.abs(evDisplay) < 0.05
+    ? '0.0'
+    : `${evDisplay > 0 ? '+' : ''}${evDisplay.toFixed(1)}`;
+  els.brightnessValue.textContent = formatted;
+
+  const isAdjusted = Math.abs(clamped) > 0.01;
+  els.btnBrightnessReset.classList.toggle('hidden', !isAdjusted);
+  els.btnBrightness.classList.toggle(
+    'active',
+    state.brightnessPanelOpen || isAdjusted
+  );
+
+  if (state.supportsHardwareExposure && state.videoTrack) {
+    els.cameraVideo.style.filter = '';
+    try {
+      await state.videoTrack.applyConstraints({
+        advanced: [{ exposureCompensation: evDisplay }],
+      });
+    } catch {
+      // Fallback to preview gain if track rejects exposure constraint.
+      const gain = computeBrightnessGain(clamped);
+      els.cameraVideo.style.filter = isAdjusted ? `brightness(${gain.toFixed(2)})` : '';
+    }
+  } else {
+    const gain = computeBrightnessGain(clamped);
+    els.cameraVideo.style.filter = isAdjusted ? `brightness(${gain.toFixed(2)})` : '';
   }
 }
 
@@ -646,10 +731,14 @@ async function openCapturedSource(source, sourceW, sourceH) {
   showView('capture');
 
   try {
+    const ocrGain = state.supportsHardwareExposure
+      ? 1
+      : computeBrightnessGain(state.brightnessLevel);
     const { width, height, words, unique, dataUrl } = await ocrEngine.recognizeFullImage(
       source,
       sourceW,
-      sourceH
+      sourceH,
+      { brightnessGain: source === els.cameraVideo ? ocrGain : 1 }
     );
 
     state.captureImageSize = { width, height };
@@ -1074,6 +1163,11 @@ els.btnRetryCamera.addEventListener('click', startCamera);
 els.btnFallbackUpload.addEventListener('click', () => els.fileInput.click());
 els.btnFallbackDemo.addEventListener('click', openDemoTextbookPage);
 els.btnGallery.addEventListener('click', () => els.fileInput.click());
+els.btnBrightness.addEventListener('click', toggleBrightnessPanel);
+els.brightnessSlider.addEventListener('input', (e) => {
+  applyBrightness(Number(e.target.value) / 100);
+});
+els.btnBrightnessReset.addEventListener('click', () => applyBrightness(0));
 els.btnTorch.addEventListener('click', toggleTorch);
 els.btnZoom.addEventListener('click', cycleZoom);
 els.btnPause.addEventListener('click', togglePause);

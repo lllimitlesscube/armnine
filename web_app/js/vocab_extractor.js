@@ -180,3 +180,31 @@ export function mapTapToNormalizedVideoPoint(tapX, tapY, viewW, viewH, videoW, v
     y: Math.max(0, Math.min(1, vy / videoH)),
   };
 }
+
+/**
+ * Maps a normalized brightness slider value `level` in `[-1, 1]` (`0` neutral)
+ * to a linear pixel/preview brightness multiplier (`0.55x` to `1.65x`).
+ */
+export function computeBrightnessGain(level) {
+  const clamped = Math.max(-1, Math.min(1, Number(level) || 0));
+  if (clamped === 0) return 1;
+  return clamped > 0 ? 1 + clamped * 0.65 : 1 + clamped * 0.45;
+}
+
+/**
+ * Maps a normalized brightness slider value `level` in `[-1, 1]` to a
+ * hardware `exposureCompensation` EV value within `[min, max]` snapped to `step`.
+ */
+export function mapBrightnessToHardwareEv(level, min, max, step = 0) {
+  if (!(max > min)) return min;
+  const clamped = Math.max(-1, Math.min(1, Number(level) || 0));
+  const center = min <= 0 && max >= 0 ? 0 : (min + max) / 2;
+  let ev = clamped >= 0
+    ? center + clamped * (max - center)
+    : center + clamped * (center - min);
+
+  if (step > 0) {
+    ev = Math.round((ev - min) / step) * step + min;
+  }
+  return Math.max(min, Math.min(max, Number(ev.toFixed(4))));
+}

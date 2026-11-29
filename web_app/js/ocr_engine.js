@@ -51,7 +51,13 @@ export class OcrEngine {
    * Captures ONLY the reticle region of the <video>, applies lightweight
    * contrast preprocessing, and runs OCR without touching full-frame pixels.
    */
-  async recognizeLiveReticle(videoEl, viewW, viewH, normReticle) {
+  async recognizeLiveReticle(
+    videoEl,
+    viewW,
+    viewH,
+    normReticle,
+    { brightnessGain = 1 } = {}
+  ) {
     const worker = await this.ensureReady();
     const videoW = videoEl.videoWidth;
     const videoH = videoEl.videoHeight;
@@ -83,11 +89,13 @@ export class OcrEngine {
       outH
     );
 
-    // Lightweight grayscale + contrast boost for printed textbook ink.
+    // Lightweight grayscale + brightness gain + contrast boost for textbook ink.
+    const gain = Number(brightnessGain) || 1;
     const imgData = this._liveCtx.getImageData(0, 0, outW, outH);
     const data = imgData.data;
     for (let i = 0; i < data.length; i += 4) {
-      const lum = data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
+      const lum =
+        (data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114) * gain;
       const stretched = Math.max(0, Math.min(255, (lum - 128) * 1.45 + 128));
       data[i] = stretched;
       data[i + 1] = stretched;
@@ -105,7 +113,12 @@ export class OcrEngine {
   /**
    * Runs full-page OCR on a captured video frame or uploaded photo source.
    */
-  async recognizeFullImage(source, sourceW, sourceH) {
+  async recognizeFullImage(
+    source,
+    sourceW,
+    sourceH,
+    { brightnessGain = 1 } = {}
+  ) {
     const worker = await this.ensureReady();
     if (!sourceW || !sourceH) {
       return { width: 0, height: 0, words: [], unique: [], dataUrl: '' };
@@ -118,6 +131,18 @@ export class OcrEngine {
     this._pageCanvas.width = outW;
     this._pageCanvas.height = outH;
     this._pageCtx.drawImage(source, 0, 0, outW, outH);
+
+    const gain = Number(brightnessGain) || 1;
+    if (Math.abs(gain - 1) > 0.02) {
+      const imgData = this._pageCtx.getImageData(0, 0, outW, outH);
+      const data = imgData.data;
+      for (let i = 0; i < data.length; i += 4) {
+        data[i] = Math.min(255, data[i] * gain);
+        data[i + 1] = Math.min(255, data[i + 1] * gain);
+        data[i + 2] = Math.min(255, data[i + 2] * gain);
+      }
+      this._pageCtx.putImageData(imgData, 0, 0);
+    }
 
     const dataUrl = this._pageCanvas.toDataURL('image/jpeg', 0.90);
     const result = await worker.recognize(this._pageCanvas);

@@ -7,8 +7,10 @@ import { fileURLToPath } from 'node:url';
 import { VocabStorageService } from '../js/storage_service.js';
 import { TranslationService } from '../js/translation_service.js';
 import {
+  computeBrightnessGain,
   computeCoverCropRect,
   extractWordsFromOcr,
+  mapBrightnessToHardwareEv,
   mapImageRectToElementRect,
   mapTapToNormalizedVideoPoint,
   normalizeWord,
@@ -91,6 +93,18 @@ test('mapTapToNormalizedVideoPoint maps center and edges under cover fit', () =>
   const clamped = mapTapToNormalizedVideoPoint(-50, 9999, 390, 844, 1280, 720);
   assert.ok(clamped.x >= 0 && clamped.x <= 1);
   assert.ok(clamped.y >= 0 && clamped.y <= 1);
+});
+
+test('computeBrightnessGain and mapBrightnessToHardwareEv compute expected bounds', () => {
+  assert.equal(computeBrightnessGain(0), 1);
+  assert.ok(Math.abs(computeBrightnessGain(1) - 1.65) < 0.001);
+  assert.ok(Math.abs(computeBrightnessGain(-1) - 0.55) < 0.001);
+  assert.equal(computeBrightnessGain(3), 1.65);
+
+  assert.equal(mapBrightnessToHardwareEv(0, -2, 2, 0.25), 0);
+  assert.equal(mapBrightnessToHardwareEv(1, -2, 2, 0.25), 2);
+  assert.equal(mapBrightnessToHardwareEv(-1, -2, 2, 0.25), -2);
+  assert.equal(mapBrightnessToHardwareEv(0.3, -2, 2, 0.5), 0.5);
 });
 
 test('TranslationService resolves bundled vocab_core and batches concurrently', async () => {

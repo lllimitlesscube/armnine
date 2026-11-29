@@ -63,6 +63,19 @@
         </div>
 
         <div class="top-actions">
+          <button id="btn-brightness" type="button" class="chrome-pill" aria-label="ปรับความสว่างกล้อง">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4"></circle>
+              <line x1="12" y1="2" x2="12" y2="4.5"></line>
+              <line x1="12" y1="19.5" x2="12" y2="22"></line>
+              <line x1="4.93" y1="4.93" x2="6.7" y2="6.7"></line>
+              <line x1="17.3" y1="17.3" x2="19.07" y2="19.07"></line>
+              <line x1="2" y1="12" x2="4.5" y2="12"></line>
+              <line x1="19.5" y1="12" x2="22" y2="12"></line>
+              <line x1="4.93" y1="19.07" x2="6.7" y2="17.3"></line>
+              <line x1="17.3" y1="6.7" x2="19.07" y2="4.93"></line>
+            </svg>
+          </button>
           <button id="btn-torch" type="button" class="chrome-pill hidden" aria-label="เปิดหรือปิดแฟลช">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
@@ -76,6 +89,23 @@
           </button>
         </div>
       </header>
+
+      <div id="brightness-panel" class="brightness-panel hidden" aria-label="แถบปรับความสว่าง">
+        <svg class="brightness-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="4"></circle>
+          <line x1="12" y1="2" x2="12" y2="4.5"></line>
+          <line x1="12" y1="19.5" x2="12" y2="22"></line>
+          <line x1="4.93" y1="4.93" x2="6.7" y2="6.7"></line>
+          <line x1="17.3" y1="17.3" x2="19.07" y2="19.07"></line>
+          <line x1="2" y1="12" x2="4.5" y2="12"></line>
+          <line x1="19.5" y1="12" x2="22" y2="12"></line>
+          <line x1="4.93" y1="19.07" x2="6.7" y2="17.3"></line>
+          <line x1="17.3" y1="6.7" x2="19.07" y2="4.93"></line>
+        </svg>
+        <input id="brightness-slider" class="brightness-slider" type="range" min="-100" max="100" step="5" value="0" aria-label="ระดับความสว่าง" />
+        <span id="brightness-value" class="brightness-value tabular">0.0</span>
+        <button id="btn-brightness-reset" type="button" class="brightness-reset hidden">รีเซ็ต</button>
+      </div>
 
       <div class="hud-spacer"></div>
 
