@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
-  <!-- View 1: Optical Matte Dark Camera Scanner -->
+  <!-- มุมมองที่ 1: หน้าจอกล้องโทนมืด (Optical Matte Dark) -->
   <main id="view-camera" class="view view-camera">
     <div id="camera-stage" class="camera-stage">
       <video id="camera-video" class="camera-video" autoplay playsinline muted></video>
@@ -55,7 +55,7 @@
         </div>
       </div>
 
-      <!-- Fallback when camera permission denied or non-HTTPS -->
+      <!-- หน้าจอสำรองเมื่อไม่ได้อนุญาตกล้องหรือไม่ได้เปิดผ่าน HTTPS -->
       <section id="camera-fallback" class="camera-fallback hidden" aria-live="polite">
         <div class="fallback-icon">
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -181,7 +181,7 @@
     <input id="file-input" type="file" accept="image/*" class="hidden" />
   </main>
 
-  <!-- View 2: Captured Page / Sample Textbook (Editorial Light Paper) -->
+  <!-- มุมมองที่ 2: หน้าผลการสแกนภาพ / บทความตัวอย่าง (Editorial Light Paper) -->
   <section id="view-capture" class="view view-paper hidden" aria-label="ผลการสแกนหน้ากระดาษ">
     <header class="paper-appbar">
       <button id="btn-capture-back" type="button" class="paper-back">
@@ -217,7 +217,7 @@
     </div>
   </section>
 
-  <!-- View 3: Saved Vocabulary Notebook (Editorial Light Paper) -->
+  <!-- มุมมองที่ 3: คลังคำศัพท์ที่บันทึกไว้ (Editorial Light Paper) -->
   <section id="view-saved" class="view view-paper hidden" aria-label="คลังคำศัพท์ที่บันทึก">
     <header class="paper-appbar">
       <button id="btn-saved-back" type="button" class="paper-back">

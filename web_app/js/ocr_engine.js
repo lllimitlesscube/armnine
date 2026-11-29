@@ -7,9 +7,8 @@ import {
 } from './vocab_extractor.js';
 
 /**
- * Browser OCR engine powered by Tesseract.js running in a Web Worker.
- * Reuses offscreen canvases to avoid per-frame allocations and crops live
- * video frames to the center reticle for sub-second recognition on iPhone.
+ * ระบบอ่านข้อความ OCR บนเบราว์เซอร์ด้วย Tesseract.js บน Web Worker
+ * นำ Canvas ที่สร้างไว้กลับมาใช้ซ้ำเพื่อลดการจองหน่วยความจำ และตัดเฉพาะกรอบเล็งตอนสแกนสดให้เร็วบน iPhone
  */
 export class OcrEngine {
   constructor() {
@@ -51,8 +50,8 @@ export class OcrEngine {
   }
 
   /**
-   * Captures ONLY the reticle region of the <video>, applies lightweight
-   * contrast preprocessing, and runs OCR without touching full-frame pixels.
+   * ตัดเฉพาะพื้นที่กรอบเล็งจาก <video> ปรับความคมชัดแบบเบา
+   * แล้วส่งอ่าน OCR โดยไม่ต้องประมวลผลพิกเซลทั้งหน้าจอ
    */
   async recognizeLiveReticle(
     videoEl,
@@ -92,7 +91,7 @@ export class OcrEngine {
       outH
     );
 
-    // Auto-invert dark-mode screens + contrast boost for textbook/UI text.
+    // กลับสีอัตโนมัติเมื่อหน้าจอมืด + เพิ่มความคมชัดตัวอักษรสำหรับหนังสือและแชต
     const imgData = this._liveCtx.getImageData(0, 0, outW, outH);
     preprocessGrayscaleRgba(imgData.data, {
       brightnessGain,
@@ -108,7 +107,7 @@ export class OcrEngine {
   }
 
   /**
-   * Runs full-page OCR on a captured video frame or uploaded photo source.
+   * อ่านข้อความ OCR ทั้งหน้าจากเฟรมกล้องที่ถ่ายหรือรูปภาพที่อัปโหลด
    */
   async recognizeFullImage(
     source,
@@ -143,8 +142,8 @@ export class OcrEngine {
 
     const dataUrl = this._pageCanvas.toDataURL('image/jpeg', 0.90);
 
-    // Preprocess a separate OCR canvas (auto-inverting dark-mode screens) while
-    // keeping exact pixel dimensions aligned with the original color photo.
+    // ประมวลผลสีบน Canvas แยก (กลับสีอัตโนมัติถ้าพื้นหลังมืด) โดยรักษา
+    // ขนาดพิกเซลให้ตรงกับภาพสีต้นฉบับทุกประการ
     this._ocrWorkCanvas.width = outW;
     this._ocrWorkCanvas.height = outH;
     this._ocrWorkCtx.drawImage(this._pageCanvas, 0, 0);

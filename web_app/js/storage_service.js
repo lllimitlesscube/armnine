@@ -1,8 +1,8 @@
 const STORAGE_KEY = 'smart_study_saved_vocab_web_v1';
 
 /**
- * Local persistent vocabulary deck backed by localStorage (or an injected
- * storage interface for unit testing).
+ * คลังคำศัพท์ที่บันทึกไว้ในเครื่องด้วย localStorage (หรือรับ storage
+ * จำลองเข้ามาสำหรับการรัน Unit Test)
  */
 export class VocabStorageService {
   constructor(storage = null) {
@@ -81,7 +81,7 @@ export class VocabStorageService {
     try {
       this._storage.setItem(STORAGE_KEY, JSON.stringify(this._items));
     } catch {
-      // Ignore quota exceeded errors cleanly.
+      // ข้ามข้อผิดพลาดกรณีพื้นที่เก็บข้อมูลเต็มโดยไม่ให้แอปค้าง
     }
   }
 }

@@ -4,8 +4,8 @@ const UPPERCASE_GARBAGE_REGEX = /[A-Z]{3,}/;
 const URL_REGEX = /https?:\/\/|www\./i;
 
 /**
- * Generates ordered base-word candidates for inflected English forms
- * (e.g. `attached` -> `attach`, `studies` -> `study`, `focused` -> `focus`).
+ * สร้างรายการคำรากศัพท์ที่เป็นไปได้จากคำภาษาอังกฤษที่มีการผันรูป
+ * (เช่น `attached` -> `attach`, `studies` -> `study`, `focused` -> `focus`)
  */
 export function lemmatizeCandidates(word) {
   const w = (word || '').trim().toLowerCase();
@@ -97,9 +97,8 @@ function isGarbageThai(word, text) {
 }
 
 /**
- * Parses Google Translate's `translate_a/single?client=gtx&dt=t&dt=bd` payload
- * into `{ thaiMeaning, partOfSpeech }`, rejecting 1-char abbreviations or
- * echoed input strings.
+ * แปลงผลลัพธ์ JSON จาก Google Translate (`translate_a/single?client=gtx&dt=t&dt=bd`)
+ * เป็น `{ thaiMeaning, partOfSpeech }` พร้อมคัดทิ้งตัวย่อ 1 ตัวอักษรหรือคำที่สะท้อนกลับเป็นอังกฤษ
  */
 export function parseGoogleTranslateResponse(sourceText, payload, { isSentence = false } = {}) {
   if (!Array.isArray(payload) || !Array.isArray(payload[0])) return null;
@@ -157,8 +156,8 @@ export function parseGoogleTranslateResponse(sourceText, payload, { isSentence =
 }
 
 /**
- * Expands texting abbreviations in a full sentence using [slangDict]
- * (e.g. `"bro what are you doing rn"` -> `"bro what are you doing right now"`).
+ * ขยายคำย่อแชตในประโยคเต็มด้วย [slangDict] ก่อนส่งแปล
+ * (เช่น `"bro what are you doing rn"` -> `"bro what are you doing right now"`)
  */
 export function expandSlangForSentence(sentence, slangDict) {
   if (typeof sentence !== 'string' || !sentence.trim()) return '';
@@ -172,8 +171,8 @@ export function expandSlangForSentence(sentence, slangDict) {
 }
 
 /**
- * Scores MyMemory `matches` and `responseData.translatedText`, filtering out
- * corrupted TM strings (e.g. `NAME OF TRANSLATORS`, abbreviations like `ร.`).
+ * ให้คะแนน `matches` และ `responseData.translatedText` จาก MyMemory
+ * พร้อมคัดคำแปลขยะออก (เช่น `NAME OF TRANSLATORS` หรือตัวย่ออย่าง `ร.`)
  */
 export function pickBestMyMemoryTranslation(word, payload) {
   if (!payload || typeof payload !== 'object') return null;
@@ -226,11 +225,11 @@ export function pickBestMyMemoryTranslation(word, payload) {
 }
 
 /**
- * Google-Translate-Plus English -> Thai translation service:
- * 1. Modern slang & texting dictionary (`data/slang_en_th.json`, 0ms, accurate for `rn`, `bro`, `ngl`, `tbh`, etc.).
- * 2. Instant offline dictionary (`data/vocab_core.json` + 35k `data/lexitron_en_th.json`, 0ms).
- * 3. Live Google Translate neural engine (`translate.googleapis.com`, CORS `*`) + DictionaryAPI IPA/examples,
- *    with sanitized MyMemory fallback.
+ * ระบบแปลคำศัพท์อังกฤษ -> ไทย ระดับ Google Translate:
+ * 1. คลังสแลงและคำย่อสมัยใหม่ (`data/slang_en_th.json`, 0ms, แม่นยำสำหรับ `rn`, `bro`, `ngl`, `tbh` ฯลฯ)
+ * 2. พจนานุกรมออฟไลน์ในเครื่อง (`data/vocab_core.json` + `data/lexitron_en_th.json` 35,077 คำ, 0ms)
+ * 3. Google Translate Neural (`translate.googleapis.com`, CORS `*`) + DictionaryAPI สำหรับ IPA/ตัวอย่าง
+ *    พร้อมระบบสำรอง MyMemory ที่กรองคำแปลขยะแล้ว
  */
 export class TranslationService {
   constructor({
@@ -306,7 +305,7 @@ export class TranslationService {
       const json = await res.json();
       loader(json);
     } catch {
-      // Continue cleanly if offline.
+      // ทำงานต่อได้ตามปกติแม้ไม่มีอินเทอร์เน็ต
     }
   }
 
@@ -388,8 +387,8 @@ export class TranslationService {
   }
 
   /**
-   * Emits instant local/slang dictionary translation immediately (0ms), then
-   * upgrades with Google Translate neural translation & IPA phonetics when online.
+   * ส่งคำแปลจากพจนานุกรมในเครื่อง/สแลงขึ้นแสดงทันที (0ms) จากนั้นจึงอัปเกรด
+   * ด้วยคำแปล Google Translate และคำอ่าน IPA เมื่อออนไลน์
    */
   async lookupProgressive(rawWord, onUpdate, { enrichOnline = true } = {}) {
     const display = (rawWord || '').trim();
@@ -419,7 +418,7 @@ export class TranslationService {
         return local.entry;
       }
 
-      // Upgrade in background with Google Translate neural meaning + DictionaryAPI IPA.
+      // อัปเกรดในพื้นหลังด้วยคำแปล Google Translate และคำอ่าน IPA จาก DictionaryAPI
       const [googleRes, dictInfo] = await Promise.all([
         this._fetchGoogleTranslate(key),
         local.entry.phonetic ? Promise.resolve(null) : this._fetchDictionary(key),
@@ -524,7 +523,7 @@ export class TranslationService {
   }
 
   /**
-   * Translates a full OCR line/sentence with slang expansion using Google Translate.
+   * แปลข้อความทั้งบรรทัด/ประโยคจาก OCR โดยขยายคำย่อสแลงก่อนส่งให้ Google Translate
    */
   async translateSentence(rawSentence) {
     const trimmed = (rawSentence || '').replace(/\s+/g, ' ').trim();

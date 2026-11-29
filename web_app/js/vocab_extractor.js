@@ -2,9 +2,9 @@ const EDGE_TRIM_REGEX = /^[^a-zA-Z]+|[^a-zA-Z]+$/g;
 const VALID_WORD_REGEX = /^[a-zA-Z][a-zA-Z'-]{1,28}[a-zA-Z]$|^[a-zA-Z]{2}$/;
 
 /**
- * Strips leading/trailing punctuation and validates that [raw] is a genuine
- * English vocabulary word (2-30 chars, alphabetic core, no repeated symbols).
- * Returns lowercase normalized string or null.
+ * ตัดเครื่องหมายวรรคตอนหัว-ท้ายและตรวจสอบว่า [raw] เป็นคำภาษาอังกฤษจริง
+ * (ความยาว 2-30 ตัวอักษร ตัวอักษรภาษาอังกฤษล้วน ไม่มีสัญลักษณ์ซ้ำ)
+ * คืนค่าเป็นตัวพิมพ์เล็กหรือ null หากไม่ใช่คำศัพท์
  */
 export function normalizeWord(raw) {
   if (typeof raw !== 'string') return null;
@@ -21,8 +21,8 @@ export function displayWord(raw) {
 }
 
 /**
- * Extracts validated words + bounding boxes from Tesseract.js `data.words`
- * (or compatible `{ text, bbox: { x0, y0, x1, y1 }, confidence }` records).
+ * ดึงคำศัพท์ที่ผ่านการคัดกรองพร้อมกรอบพิกัดจากผลลัพธ์ `data.words` ของ Tesseract.js
+ * (หรืออ็อบเจกต์รูปแบบ `{ text, bbox: { x0, y0, x1, y1 }, confidence }`)
  */
 export function extractWordsFromOcr(ocrWords, minConfidence = 45) {
   if (!Array.isArray(ocrWords)) return [];
@@ -53,7 +53,7 @@ export function extractWordsFromOcr(ocrWords, minConfidence = 45) {
 }
 
 /**
- * Deduplicates extracted words in reading order.
+ * ตัดคำที่ซ้ำกันออกโดยคงลำดับการอ่านตามที่พบก่อน
  */
 export function uniqueWords(words) {
   const seen = new Set();
@@ -68,8 +68,7 @@ export function uniqueWords(words) {
 }
 
 /**
- * Picks the word closest to the center of an image crop (used after cropping
- * the live video stream to the on-screen reticle).
+ * เลือกคำที่อยู่ใกล้จุดศูนย์กลางของกรอบที่ตัดมา (ใช้หลังตัดภาพวิดีโอสดตามกรอบเล็ง)
  */
 export function pickCenterWord(words, cropWidth, cropHeight) {
   if (!Array.isArray(words) || words.length === 0) return null;
@@ -94,8 +93,8 @@ export function pickCenterWord(words, cropWidth, cropHeight) {
 }
 
 /**
- * Computes the exact source pixel rectangle in a <video> rendered with
- * `object-fit: cover` corresponding to [normReticle] (`{ left, top, width, height }` in 0..1).
+ * คำนวณพิกัดสี่เหลี่ยมต้นฉบับใน <video> ที่แสดงผลแบบ `object-fit: cover`
+ * ให้ตรงกับกรอบเล็ง [normReticle] (`{ left, top, width, height }` ในช่วง 0..1)
  */
 export function computeCoverCropRect(
   videoW,
@@ -131,8 +130,8 @@ export function computeCoverCropRect(
 }
 
 /**
- * Maps an OCR bounding box from [imageW x imageH] into display element
- * [elemW x elemH] for `contain` (captured photo) or `cover` (live video).
+ * แปลงกรอบพิกัด OCR จากขนาดรูปจริง [imageW x imageH] ไปเป็นพิกัดบนจอ
+ * [elemW x elemH] สำหรับโหมด `contain` (ภาพนิ่ง) หรือ `cover` (วิดีโอสด)
  */
 export function mapImageRectToElementRect(
   bbox,
@@ -162,9 +161,8 @@ export function mapImageRectToElementRect(
 }
 
 /**
- * Converts a tap coordinate `(tapX, tapY)` on an `object-fit: cover` <video>
- * container into normalized `[0..1]` camera sensor coordinates for WebRTC
- * `pointsOfInterest`.
+ * แปลงพิกัดจุดที่นิ้วแตะ `(tapX, tapY)` บน <video> แบบ `object-fit: cover`
+ * ให้เป็นพิกัดเซ็นเซอร์กล้องช่วง `[0..1]` สำหรับ `pointsOfInterest` ของ WebRTC
  */
 export function mapTapToNormalizedVideoPoint(tapX, tapY, viewW, viewH, videoW, videoH) {
   if (viewW <= 0 || viewH <= 0 || videoW <= 0 || videoH <= 0) {
@@ -186,8 +184,8 @@ export function mapTapToNormalizedVideoPoint(tapX, tapY, viewW, viewH, videoW, v
 }
 
 /**
- * Maps a normalized brightness slider value `level` in `[-1, 1]` (`0` neutral)
- * to a linear pixel/preview brightness multiplier (`0.55x` to `1.65x`).
+ * แปลงค่าสไลเดอร์ความสว่าง `level` ช่วง `[-1, 1]` (`0` คือปกติ)
+ * เป็นตัวคูณความสว่างของภาพและพิกเซล (`0.55x` ถึง `1.65x`)
  */
 export function computeBrightnessGain(level) {
   const clamped = Math.max(-1, Math.min(1, Number(level) || 0));
@@ -196,8 +194,8 @@ export function computeBrightnessGain(level) {
 }
 
 /**
- * Maps a normalized brightness slider value `level` in `[-1, 1]` to a
- * hardware `exposureCompensation` EV value within `[min, max]` snapped to `step`.
+ * แปลงค่าสไลเดอร์ความสว่าง `level` ช่วง `[-1, 1]` เป็นค่า
+ * `exposureCompensation` (EV) ของกล้องจริงในช่วง `[min, max]` ตามขั้น `step`
  */
 export function mapBrightnessToHardwareEv(level, min, max, step = 0) {
   if (!(max > min)) return min;
@@ -214,9 +212,9 @@ export function mapBrightnessToHardwareEv(level, min, max, step = 0) {
 }
 
 /**
- * Converts RGBA pixel buffer in-place to high-contrast grayscale suitable for
- * Tesseract. When `autoInvert` is enabled and mean luminance is dark (< 115),
- * inverts pixels so white-on-dark UI/chat text becomes dark ink on white paper.
+ * แปลงบัฟเฟอร์พิกเซล RGBA แบบ in-place เป็นภาพขาว-ดำความคมชัดสูงสำหรับ Tesseract
+ * เมื่อเปิด `autoInvert` และความสว่างเฉลี่ยของภาพมืด (< 115) จะกลับสีอัตโนมัติ
+ * เพื่อให้ตัวอักษรขาวบนพื้นดำ/ม่วงกลายเป็นหมึกดำบนกระดาษขาว
  */
 export function preprocessGrayscaleRgba(
   data,

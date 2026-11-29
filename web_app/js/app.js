@@ -156,7 +156,7 @@ function speakWord(text) {
     utterance.rate = 0.9;
     globalThis.speechSynthesis.speak(utterance);
   } catch {
-    // Ignore speech synthesis errors.
+    // ข้ามข้อผิดพลาดของระบบสังเคราะห์เสียงบนอุปกรณ์ที่ไม่รองรับ
   }
 }
 
@@ -504,7 +504,7 @@ async function startCamera() {
           advanced: [{ focusMode: 'continuous' }],
         });
       } catch {
-        // Ignore if continuous autofocus is already default or unsupported.
+        // ข้ามหากระบบเปิดโฟกัสอัตโนมัติต่อเนื่องไว้แล้วหรือไม่รองรับ
       }
     }
 
@@ -597,7 +597,7 @@ async function runLiveScanStep() {
       }
     }
   } catch {
-    // Keep scanning resilient on transient OCR frame errors.
+    // ข้ามข้อผิดพลาดชั่วคราวของเฟรม OCR เพื่อให้กล้องสแกนต่อได้ลื่นไหล
   } finally {
     state.ocrBusy = false;
     const nextDelay = state.lockedNormalized ? 1000 : 600;
@@ -613,7 +613,7 @@ async function toggleTorch() {
     state.torchOn = next;
     els.btnTorch.classList.toggle('active', next);
   } catch {
-    // Torch unsupported on this device/browser.
+    // อุปกรณ์หรือเบราว์เซอร์นี้ไม่รองรับการเปิดแฟลช
   }
 }
 
@@ -644,8 +644,8 @@ async function applyBrightness(level) {
     : `${evDisplay > 0 ? '+' : ''}${evDisplay.toFixed(1)}`;
   els.brightnessValue.textContent = formatted;
 
-  // Update attached sun icon position along the focus square exposure rail.
-  // Top (10%) = brightest (+1), Bottom (90%) = darkest (-1).
+  // อัปเดตตำแหน่งไอคอนพระอาทิตย์ข้างกรอบโฟกัส
+  // ด้านบน (10%) = สว่างสุด (+1), ด้านล่าง (90%) = มืดสุด (-1)
   const sunPercent = 50 - clamped * 40;
   els.focusSun.style.top = `${sunPercent.toFixed(1)}%`;
 
@@ -663,7 +663,7 @@ async function applyBrightness(level) {
         advanced: [{ exposureCompensation: evDisplay }],
       });
     } catch {
-      // Fallback to preview gain if track rejects exposure constraint.
+      // สลับไปใช้ปรับแสงภาพตัวอย่างแทนหากกล้องไม่ยอมรับค่า exposureCompensation
       const gain = computeBrightnessGain(clamped);
       els.cameraVideo.style.filter = isAdjusted ? `brightness(${gain.toFixed(2)})` : '';
     }
@@ -687,7 +687,7 @@ async function applyZoom(nextZoom) {
   try {
     await state.videoTrack.applyConstraints({ advanced: [{ zoom: clamped }] });
   } catch {
-    // Ignore unsupported zoom constraint.
+    // ข้ามหากอุปกรณ์ไม่รองรับคำสั่งซูมนี้
   }
 }
 
@@ -749,7 +749,7 @@ async function triggerHardwareFocus(point, { lock = false } = {}) {
   clearTimeout(state.focusRestoreTimer);
 
   let applied = false;
-  // 1. Try pointsOfInterest + single-shot autofocus/autoexposure.
+  // 1. ลองส่งทั้งพิกัด pointsOfInterest และโหมดโฟกัส/แสงแบบ single-shot
   const withPoi = {};
   if ('pointsOfInterest' in caps || focusModes.length > 0) {
     withPoi.pointsOfInterest = [point];
@@ -766,11 +766,11 @@ async function triggerHardwareFocus(point, { lock = false } = {}) {
       await state.videoTrack.applyConstraints({ advanced: [withPoi] });
       applied = true;
     } catch {
-      // Fall through to focusMode-only constraint.
+      // ข้ามไปใช้คำสั่ง focusMode อย่างเดียวด้านล่าง
     }
   }
 
-  // 2. Fallback if browser rejects pointsOfInterest (common on Android/iOS WebRTC).
+  // 2. แผนสำรองหากเบราว์เซอร์ไม่รองรับ pointsOfInterest (พบบ่อยบนมือถือ WebRTC)
   if (!applied) {
     const modeOnly = {};
     if (focusModes.includes('single-shot')) {
@@ -783,12 +783,12 @@ async function triggerHardwareFocus(point, { lock = false } = {}) {
         await state.videoTrack.applyConstraints({ advanced: [modeOnly] });
         applied = true;
       } catch {
-        // Ignore if camera track rejects focusMode.
+        // ข้ามหากแทร็กกล้องไม่รองรับ focusMode
       }
     }
   }
 
-  // 3. Unless AE/AF locked, return to continuous tracking after 1.8s.
+  // 3. หากไม่ได้ล็อก AE/AF ไว้ ให้กลับสู่โหมดติดตามต่อเนื่องหลังผ่านไป 1.8 วินาที
   if (!lock && focusModes.includes('continuous')) {
     state.focusRestoreTimer = setTimeout(async () => {
       try {
@@ -798,7 +798,7 @@ async function triggerHardwareFocus(point, { lock = false } = {}) {
         }
         await state.videoTrack?.applyConstraints({ advanced: [restore] });
       } catch {
-        // Ignore restore failure.
+        // ข้ามหากคืนค่า continuous ไม่สำเร็จ
       }
     }, 1800);
   }
@@ -843,7 +843,7 @@ function togglePause() {
   }
 }
 
-/* ---------- View 2: Captured Scan & Sample Academic Page ---------- */
+/* ---------- มุมมองที่ 2: ผลการสแกนภาพและหน้าหนังสือตัวอย่าง ---------- */
 async function openCapturedSource(source, sourceW, sourceH) {
   state.captureDemoMode = false;
   state.captureAllWords = [];
@@ -1208,7 +1208,7 @@ async function translateAllCaptureWords() {
   }
 }
 
-/* ---------- View 3: Saved Vocabulary Notebook ---------- */
+/* ---------- มุมมองที่ 3: คลังคำศัพท์ที่บันทึกไว้ ---------- */
 function renderSavedList() {
   updateSavedCounts();
   const filtered = storageService.search(els.savedSearch.value);
@@ -1318,7 +1318,7 @@ function renderSavedList() {
   els.savedListScroll.appendChild(group);
 }
 
-/* ---------- Event Wiring ---------- */
+/* ---------- เชื่อมต่อ Event การกดและสัมผัสหน้าจอ ---------- */
 els.btnRetryCamera.addEventListener('click', startCamera);
 els.btnFallbackUpload.addEventListener('click', () => els.fileInput.click());
 els.btnFallbackDemo.addEventListener('click', openDemoTextbookPage);
@@ -1496,7 +1496,7 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
-/* ---------- Boot ---------- */
+/* ---------- เริ่มการทำงานเมื่อเปิดแอป ---------- */
 updateSavedCounts();
 renderLiveCard();
 translationService.initialize();
