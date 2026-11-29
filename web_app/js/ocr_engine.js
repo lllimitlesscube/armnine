@@ -2,6 +2,7 @@ import {
   computeCoverCropRect,
   extractWordsFromOcr,
   pickCenterWord,
+  preprocessGrayscaleRgba,
   uniqueWords,
 } from './vocab_extractor.js';
 
@@ -18,6 +19,8 @@ export class OcrEngine {
     this._liveCtx = this._liveCanvas.getContext('2d', { willReadFrequently: true });
     this._pageCanvas = document.createElement('canvas');
     this._pageCtx = this._pageCanvas.getContext('2d', { willReadFrequently: true });
+    this._ocrWorkCanvas = document.createElement('canvas');
+    this._ocrWorkCtx = this._ocrWorkCanvas.getContext('2d', { willReadFrequently: true });
   }
 
   async ensureReady(onStatusChange) {
@@ -89,18 +92,12 @@ export class OcrEngine {
       outH
     );
 
-    // Lightweight grayscale + brightness gain + contrast boost for textbook ink.
-    const gain = Number(brightnessGain) || 1;
+    // Auto-invert dark-mode screens + contrast boost for textbook/UI text.
     const imgData = this._liveCtx.getImageData(0, 0, outW, outH);
-    const data = imgData.data;
-    for (let i = 0; i < data.length; i += 4) {
-      const lum =
-        (data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114) * gain;
-      const stretched = Math.max(0, Math.min(255, (lum - 128) * 1.45 + 128));
-      data[i] = stretched;
-      data[i + 1] = stretched;
-      data[i + 2] = stretched;
-    }
+    preprocessGrayscaleRgba(imgData.data, {
+      brightnessGain,
+      autoInvert: true,
+    });
     this._liveCtx.putImageData(imgData, 0, 0);
 
     const result = await worker.recognize(this._liveCanvas);
@@ -124,7 +121,7 @@ export class OcrEngine {
       return { width: 0, height: 0, words: [], unique: [], dataUrl: '' };
     }
 
-    const scale = Math.min(1, 1400 / Math.max(sourceW, sourceH));
+    const scale = Math.min(1, 1800 / Math.max(sourceW, sourceH));
     const outW = Math.max(1, Math.round(sourceW * scale));
     const outH = Math.max(1, Math.round(sourceH * scale));
 
@@ -145,7 +142,20 @@ export class OcrEngine {
     }
 
     const dataUrl = this._pageCanvas.toDataURL('image/jpeg', 0.90);
-    const result = await worker.recognize(this._pageCanvas);
+
+    // Preprocess a separate OCR canvas (auto-inverting dark-mode screens) while
+    // keeping exact pixel dimensions aligned with the original color photo.
+    this._ocrWorkCanvas.width = outW;
+    this._ocrWorkCanvas.height = outH;
+    this._ocrWorkCtx.drawImage(this._pageCanvas, 0, 0);
+    const workImgData = this._ocrWorkCtx.getImageData(0, 0, outW, outH);
+    preprocessGrayscaleRgba(workImgData.data, {
+      brightnessGain: 1,
+      autoInvert: true,
+    });
+    this._ocrWorkCtx.putImageData(workImgData, 0, 0);
+
+    const result = await worker.recognize(this._ocrWorkCanvas);
     const rawWords = [];
     if (Array.isArray(result?.data?.lines) && result.data.lines.length > 0) {
       for (const line of result.data.lines) {

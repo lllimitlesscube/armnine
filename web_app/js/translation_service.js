@@ -444,7 +444,7 @@ export class TranslationService {
     return resolved;
   }
 
-  async translateWord(rawWord, { enrichOnline = true } = {}) {
+  async translateWord(rawWord, { enrichOnline = true, useGoogle = true } = {}) {
     const display = (rawWord || '').trim();
     const key = display.toLowerCase();
     if (!key) {
@@ -468,13 +468,13 @@ export class TranslationService {
           return local.entry;
         }
 
-        if (!enrichOnline && local) {
+        if (!useGoogle && !enrichOnline && local) {
           this._putCache(key, local.entry);
           return local.entry;
         }
 
         const [googleRes, dictInfo] = await Promise.all([
-          this._fetchGoogleTranslate(key),
+          useGoogle ? this._fetchGoogleTranslate(key) : Promise.resolve(null),
           local?.entry.phonetic
             ? Promise.resolve(null)
             : (enrichOnline ? this._fetchDictionary(key) : Promise.resolve(null)),
@@ -554,7 +554,10 @@ export class TranslationService {
     return null;
   }
 
-  async translateBatch(words, { concurrency = 4, enrichOnline = false } = {}) {
+  async translateBatch(
+    words,
+    { concurrency = 5, enrichOnline = false, useGoogle = true } = {}
+  ) {
     await this.initialize();
     const queue = [];
     const seen = new Set();
@@ -571,7 +574,9 @@ export class TranslationService {
     for (let i = 0; i < queue.length; i += concurrency) {
       const chunk = queue.slice(i, i + concurrency);
       const entries = await Promise.all(
-        chunk.map((w) => this.translateWord(w, { enrichOnline }))
+        chunk.map((w) =>
+          this.translateWord(w, { enrichOnline, useGoogle })
+        )
       );
       for (const entry of entries) {
         results.set(entry.word.toLowerCase(), entry);

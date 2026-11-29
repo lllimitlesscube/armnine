@@ -212,3 +212,42 @@ export function mapBrightnessToHardwareEv(level, min, max, step = 0) {
   }
   return Math.max(min, Math.min(max, Number(ev.toFixed(4))));
 }
+
+/**
+ * Converts RGBA pixel buffer in-place to high-contrast grayscale suitable for
+ * Tesseract. When `autoInvert` is enabled and mean luminance is dark (< 115),
+ * inverts pixels so white-on-dark UI/chat text becomes dark ink on white paper.
+ */
+export function preprocessGrayscaleRgba(
+  data,
+  { brightnessGain = 1, autoInvert = true } = {}
+) {
+  if (!data || data.length < 4) {
+    return { inverted: false, meanLum: 255 };
+  }
+  const gain = Number(brightnessGain) || 1;
+  const pixelCount = Math.floor(data.length / 4);
+  let lumSum = 0;
+
+  for (let i = 0; i < data.length; i += 4) {
+    const lum = Math.min(
+      255,
+      (data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114) * gain
+    );
+    lumSum += lum;
+    data[i] = lum;
+  }
+
+  const meanLum = lumSum / Math.max(1, pixelCount);
+  const inverted = Boolean(autoInvert && meanLum < 115);
+
+  for (let i = 0; i < data.length; i += 4) {
+    const base = inverted ? 255 - data[i] : data[i];
+    const stretched = Math.max(0, Math.min(255, (base - 128) * 1.45 + 128));
+    data[i] = stretched;
+    data[i + 1] = stretched;
+    data[i + 2] = stretched;
+  }
+
+  return { inverted, meanLum };
+}

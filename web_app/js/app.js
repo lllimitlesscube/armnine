@@ -1188,13 +1188,14 @@ async function translateAllCaptureWords() {
 
   try {
     const pending = state.captureUniqueWords
-      .slice(0, 30)
+      .slice(0, 60)
       .filter((w) => !state.captureBatchMap.has(w.normalized))
       .map((w) => w.text);
 
     const results = await translationService.translateBatch(pending, {
-      concurrency: 4,
+      concurrency: 5,
       enrichOnline: false,
+      useGoogle: true,
     });
     for (const [k, v] of results.entries()) {
       state.captureBatchMap.set(k, v);

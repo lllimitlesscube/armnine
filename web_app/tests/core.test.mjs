@@ -21,6 +21,7 @@ import {
   mapTapToNormalizedVideoPoint,
   normalizeWord,
   pickCenterWord,
+  preprocessGrayscaleRgba,
   uniqueWords,
 } from '../js/vocab_extractor.js';
 
@@ -163,7 +164,31 @@ test('TranslationService resolves LEXiTRON entries and lemmatized forms accurate
   assert.equal(attachedRes.source, 'พจนานุกรม LEXiTRON');
 });
 
-test('Slang dictionary resolves rn, bro, ngl, tbh, sus accurately and expands sentences', async () => {
+test('preprocessGrayscaleRgba auto-inverts dark images and keeps light images uninverted', () => {
+  const darkBuf = new Uint8ClampedArray([
+    10, 10, 10, 255,
+    240, 240, 240, 255,
+    12, 12, 12, 255,
+    15, 15, 15, 255,
+  ]);
+  const darkRes = preprocessGrayscaleRgba(darkBuf, { autoInvert: true });
+  assert.equal(darkRes.inverted, true);
+  assert.ok(darkBuf[0] > 200);
+  assert.ok(darkBuf[4] < 40);
+
+  const lightBuf = new Uint8ClampedArray([
+    240, 240, 240, 255,
+    20, 20, 20, 255,
+    245, 245, 245, 255,
+    235, 235, 235, 255,
+  ]);
+  const lightRes = preprocessGrayscaleRgba(lightBuf, { autoInvert: true });
+  assert.equal(lightRes.inverted, false);
+  assert.ok(lightBuf[0] > 200);
+  assert.ok(lightBuf[4] < 40);
+});
+
+test('Slang dictionary resolves rn, bro, nah, dont, wa, laew accurately and expands sentences', async () => {
   const service = new TranslationService({
     coreData: coreJson,
     lexitronData: lexitronJson,
@@ -171,7 +196,7 @@ test('Slang dictionary resolves rn, bro, ngl, tbh, sus accurately and expands se
     fetchImpl: async () => ({ ok: false, json: async () => ({}) }),
   });
 
-  for (const w of ['rn', 'bro', 'ngl', 'tbh', 'sus']) {
+  for (const w of ['rn', 'bro', 'ngl', 'tbh', 'sus', 'nah', 'dont', 'wa', 'laew']) {
     const res = await service.translateWord(w);
     assert.equal(res.source, 'สแลงและคำย่อสมัยใหม่');
     assert.ok(res.thaiMeaning.length >= 2);
